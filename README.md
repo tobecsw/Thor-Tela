@@ -3,7 +3,7 @@
 **极简维护 · 能力解锁 · 性能调优**
 **Minimal Maintenance · Capability Unlocking · Performance Tuning**
 
-[中文](#中文) | [English](#english) | [v0.1.0 Release / 发布说明](RELEASE.md)
+[中文](#中文) | [English](#english) | [Thor-H3 总入口 / Project hub](https://github.com/tobecsw/Thor-H3) | [v0.1.0 Release / 发布说明](RELEASE.md)
 
 ## 先看这里 / Start here
 
