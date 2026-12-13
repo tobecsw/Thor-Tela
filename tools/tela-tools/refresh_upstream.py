@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Refresh one pinned component; three-way rebase, exact replay, no production promotion."""
+"""Refresh Tela source candidate; three-way rebase, exact replay, no production promotion."""
 from pathlib import Path,PurePosixPath
 import argparse,hashlib,json,subprocess as sp,tarfile,io,shutil,tempfile,re,sys
 R=Path(__file__).resolve().parent
@@ -43,12 +43,12 @@ def merge(git,base,local,upstream,scratch):
  raise RuntimeError(r.stderr.decode(errors='replace'))
 def main():
  p=argparse.ArgumentParser(description=__doc__)
- p.add_argument('component',choices=['pico','tela','studio']);p.add_argument('--repo',type=Path,required=True);p.add_argument('--commit',required=True);p.add_argument('--output',type=Path,required=True);p.add_argument('--git',default='git')
+ p.add_argument('component',choices=['tela']);p.add_argument('--repo',type=Path,required=True);p.add_argument('--commit',required=True);p.add_argument('--output',type=Path,required=True);p.add_argument('--git',default='git')
  p.add_argument('--review',type=Path,help='Explicit reviewed conflict resolutions bound to source hashes')
  a=p.parse_args();repo=a.repo.resolve();out=a.output.resolve();git=a.git
  if not re.fullmatch('[0-9a-f]{40}',a.commit):raise ValueError('Use an explicit full commit hash')
  if out.exists() or out.is_relative_to(R):raise ValueError('Use a fresh candidate outside this package')
- locks=json.loads((R/'upstream-lock.json').read_bytes());l=locks[a.component];c=R/a.component
+ locks=json.loads((R/'source-reference.json').read_bytes());l=locks[a.component];c=R/a.component
  # Never treat an older release tag or an unproven divergent history as an upgrade.
  if a.commit!=l['commit']:
   rc=sp.run([git,'-C',str(repo),'merge-base','--is-ancestor',l['commit'],a.commit],capture_output=True,timeout=60).returncode
@@ -107,8 +107,7 @@ def main():
    if patch:(root/'thor.patch').write_bytes(patch)
    elif (root/'thor.patch').exists():(root/'thor.patch').unlink()
    l.update(commit=a.commit,patch_sha256=sha(patch) if patch else None,source_tree_manifest_sha256=sha(f.read_bytes()))
-   dump(candidate/'upstream-lock.json',locks)
-   if a.component=='pico':(candidate/'foundation/pico-makefile.sha256').write_text(new['Makefile']+'\n',encoding='ascii')
+   dump(candidate/'source-reference.json',locks)
    sp.run([sys.executable,str(candidate/'prepare_sources.py'),a.component,'--repo',str(repo),'--output',str(d/'replay'),'--git',git],check=True,timeout=180)
    if tree(d/'replay')!=expected['patched']:raise RuntimeError('Candidate exact replay mismatch')
    receipt['source_replay']=True;dump(candidate/'refresh-receipt.json',receipt)

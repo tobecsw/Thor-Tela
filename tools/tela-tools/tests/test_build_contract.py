@@ -12,11 +12,11 @@ class ContractTests(unittest.TestCase):
   def put(p,b=b"x"):
    p.parent.mkdir(parents=True,exist_ok=True);p.write_bytes(b)
   put(self.stage/"tela/code.cu");put(self.pkg/"tela/source-tree.json",json.dumps({"patched":tree(self.stage/"tela")}).encode())
-  put(self.pkg/"upstream-lock.json",json.dumps({"tela":{"commit":"a"*40,"source_tree_manifest_sha256":sha(self.pkg/"tela/source-tree.json")}}).encode())
-  for n,k in (("configure-template.json","foundation/configure-template.json"),("makefile.sha256","foundation/pico-makefile.sha256")):
+  put(self.pkg/"source-reference.json",json.dumps({"tela":{"commit":"a"*40,"source_tree_manifest_sha256":sha(self.pkg/"tela/source-tree.json")}}).encode())
+  for n,k in (("configure-template.json","tela/configure-template.json"),):
    put(self.stage/n);put(self.pkg/k)
   for k in ("cuda13/toolkit/bin/nvcc","toolchains/gcc13/usr/bin/aarch64-linux-gnu-g++-13","toolchains/gcc13/g++-thor","cuda13/cublas/lib/libcublas.so.13","cuda13/cublas/lib/libcublasLt.so.13","cuda13/rt/lib/libcudart.so.13","cuda13/compat/libcuda.so.1","cudnn/lib/libcudnn.so.9"):put(self.rt/k)
-  for k in ("cmake/data/bin/cmake","ninja-1.13.2.data/scripts/ninja"):put(self.deps/k)
+  for k in ("cmake/data/bin/cmake","ninja-1.15.0.data/scripts/ninja","cudnn-frontend/include/cudnn_frontend.h"):put(self.deps/k)
   for k in ("build_components.py","build_contract.py"):put(self.pkg/k)
  def snap(self):return snapshot(self.pkg,self.stage,"tela",self.rt,self.deps,23040,None,self.gpu,self.pipe)
  def receipt(self,**kwargs):
@@ -53,6 +53,9 @@ class ContractTests(unittest.TestCase):
  def test_unrelated_component_rejected(self):
   d=self.receipt(full_build=True)
   with self.assertRaises(ValueError):verify_assembly(self.pkg,self.stage,"pico",self.rt,self.deps,d)
+ def test_frontend_change_rejected(self):
+  self.receipt(error="deadline");(self.deps/"cudnn-frontend/include/cudnn_frontend.h").write_bytes(b"changed")
+  with self.assertRaises(ValueError):verify_resume(self.stage,self.snap())
  def test_fresh_program_permissions(self):
   p=self.stage/"program";p.mkdir();f=p/"app.py";f.write_text("pass")
   normalize_program(p)

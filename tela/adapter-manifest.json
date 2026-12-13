@@ -1,5 +1,4 @@
 {
-  "tela-thor.cmake": "b7f465a6a6d9c05e65b927df01d9ac8e6cf7837b58b2df63f3c833d108745c54",
   "kernels/attn/cudnn_sdpa.cpp": "dbf8269b4fa1a3b6101eec77480a9de2fadef772749fada8e00d384339297ebf",
   "kernels/attn/cudnn_sdpa.cu": "96456b05c053351c870e58fdcdb89174cec0f01542da4fde03cefbd2485ebee0",
   "kernels/attn/cudnn_sdpa.h": "6f833320aad39cef38f66e59dfdbfdfc5f7f2584d517806063a3f718beec5203",
@@ -10,5 +9,6 @@
   "kernels/linear/thor_dit_epilogue.cuh": "774235c1690cb8ca1a83ce272c06f051327c23b98774767a985cfc22116cadbb",
   "kernels/linear/thor_dit_epilogue_a8.cuh": "93265c07761054ceb553c55bebc75c9e1458794df8505cf37313278580f6351b",
   "kernels/linear/thor_dit_official.cuh": "3d3f28107439a4955ec1b25831939818e0021ddd2604cbd37d0853dd7f17b45a",
-  "kernels/linear/thor_nvfp4.cu": "5d5e6e5b379c234879b286de1bc575d52c03c020cf5677c24bce3d077a1be2d4"
+  "kernels/linear/thor_nvfp4.cu": "5d5e6e5b379c234879b286de1bc575d52c03c020cf5677c24bce3d077a1be2d4",
+  "tela-thor.cmake": "b7f465a6a6d9c05e65b927df01d9ac8e6cf7837b58b2df63f3c833d108745c54"
 }

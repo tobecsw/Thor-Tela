@@ -1,12 +1,12 @@
 [
-  "@DEPS@/cmake/data/bin/cmake",
+  "@CMAKE@",
   "-S",
   "@SOURCE@/native",
   "-B",
   "@BUILD@",
   "-G",
   "Ninja",
-  "-DCMAKE_MAKE_PROGRAM=@DEPS@/ninja-1.13.2.data/scripts/ninja",
+  "-DCMAKE_MAKE_PROGRAM=@NINJA@",
   "-DCMAKE_CXX_COMPILER=@RUNTIME@/toolchains/gcc13/g++-thor",
   "-DCMAKE_CUDA_HOST_COMPILER=@RUNTIME@/toolchains/gcc13/g++-thor",
   "-DCMAKE_CUDA_COMPILER=@RUNTIME@/cuda13/toolkit/bin/nvcc",
@@ -28,7 +28,7 @@
   "-DCMAKE_RANLIB=@RUNTIME@/toolchains/gcc13/usr/bin/ranlib",
   "-DCMAKE_STRIP=@RUNTIME@/toolchains/gcc13/usr/bin/strip",
   "-DH3_THOR_RUNTIME_ROOT=@RUNTIME@",
-  "-DH3_THOR_CUDNN_FRONTEND=@DEPS@/cudnn-frontend/include",
+  "-DH3_THOR_CUDNN_FRONTEND=@FRONTEND@",
   "-DCMAKE_CXX_FLAGS=-I@RUNTIME@/cuda13/cublas/include",
   "-DCMAKE_EXPORT_COMPILE_COMMANDS=ON",
   "-DCMAKE_PROJECT_h3_INCLUDE=@ADAPTER@/tela-thor.cmake"

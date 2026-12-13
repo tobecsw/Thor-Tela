@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Prepare pinned upstream source from a local Git object database; verify exact bytes."""
+"""Prepare recorded upstream source from a local Git object database; verify exact bytes."""
 from pathlib import Path
 import argparse,hashlib,json,subprocess as sp,tarfile,io,shutil
 R=Path(__file__).resolve().parent
@@ -7,12 +7,12 @@ def sha(b):return hashlib.sha256(b).hexdigest()
 def tree(root):return {x.relative_to(root).as_posix():sha(x.read_bytes()) for x in root.rglob('*') if x.is_file()}
 def main():
  p=argparse.ArgumentParser()
- p.add_argument("component",choices=["pico","tela","studio"])
+ p.add_argument("component",choices=["tela"])
  p.add_argument("--repo",type=Path,required=True)
  p.add_argument("--output",type=Path,required=True)
  p.add_argument("--git",default="git")
  a=p.parse_args()
- l=json.loads((R/"upstream-lock.json").read_bytes())[a.component]
+ l=json.loads((R/"source-reference.json").read_bytes())[a.component]
  root=R/a.component;raw=(root/"source-tree.json").read_bytes()
  if sha(raw)!=l["source_tree_manifest_sha256"]:raise RuntimeError("Tree manifest mismatch")
  expected=json.loads(raw)

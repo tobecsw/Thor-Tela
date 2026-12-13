@@ -1,5 +1,16 @@
 {
-  "source": "Rev.101 source package",
-  "status": "private local split; no production changes",
-  "runtime_revalidation_pending": true
+  "source": "Rev.101 independent split",
+  "deployment": "isolated Thor-U validation; production unchanged",
+  "cloud_published": false,
+  "status": "source replay/configure/runtime passed; fresh full compile pending",
+  "runtime_revalidation_pending": true,
+  "tests": 12,
+  "source_and_adapter_bytes_match_previous_full_build": true,
+  "clean_configure": true,
+  "independent_forward_refresh_fixture": true,
+  "historical_binary_sha256": "5621178ffb8df3a91bc9888764c6be68ba38d79c1e68bbf107ffd558d32803eb",
+  "same_binary_split_runtime": {
+    "same_sha256": true,
+    "seconds_change_percent": -4.54
+  }
 }

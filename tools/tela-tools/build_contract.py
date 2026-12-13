@@ -13,11 +13,24 @@ def tree(root):
   if p.is_file():result[p.relative_to(root).as_posix()]=sha(p)
  return result
 def components(component):
- require(component in ("pico","tela","both"),"Invalid component")
- return ("pico","tela") if component=="both" else (component,)
+ require(component=="tela","Only Tela is supported")
+ return ("tela",)
+def tool_paths(deps):
+ # Exact selected executables are bound in the current build receipt, not
+ # a version gate on the next clean build.
+ def choose(primary,candidates):
+  found=[p for p in primary if p.is_file()]
+  if not found:found=[p for p in candidates if p.is_file()]
+  require(len(found)==1,"Select one unambiguous tool in the dependency directory")
+  return found[0].resolve()
+ cmake=choose([deps/"cmake/data/bin/cmake",deps/"bin/cmake"],sorted(deps.glob("cmake*/data/bin/cmake")))
+ ninja=choose([deps/"bin/ninja",deps/"ninja"],sorted(deps.glob("ninja-*.data/scripts/ninja")))
+ frontend=deps/"cudnn-frontend/include"
+ require(frontend.is_dir(),"Missing Tela cuDNN frontend")
+ return cmake,ninja,frontend.resolve()
 def snapshot(pkg,stage,component,runtime,deps,pool_pages,health_url,gpu_lock,pipeline_lock,gcc_wrapper=None):
  stage=stage.resolve();runtime=runtime.resolve();deps=deps.resolve() if deps else None
- pins=json.loads((pkg/"upstream-lock.json").read_bytes())
+ pins=json.loads((pkg/"source-reference.json").read_bytes())
  source={}
  for c in components(component):
   m=pkg/c/"source-tree.json"
@@ -30,16 +43,18 @@ def snapshot(pkg,stage,component,runtime,deps,pool_pages,health_url,gpu_lock,pip
    require(tree(pkg/c/"adapter")==expected,"Package adapter changed")
    require(tree(stage/"tela-adapter")==expected,"Staged adapter changed")
    source[c]["adapter_manifest_sha256"]=sha(a)
- templates={"configure-template.json":"foundation/configure-template.json","makefile.sha256":"foundation/pico-makefile.sha256"}
+ templates={"configure-template.json":"tela/configure-template.json"}
  for f,k in templates.items():
   require(sha(stage/f)==sha(pkg/k),"Build template changed: "+f)
  files=[runtime/"cuda13/toolkit/bin/nvcc",runtime/"toolchains/gcc13/usr/bin/aarch64-linux-gnu-g++-13",gcc_wrapper or runtime/"toolchains/gcc13/g++-thor",runtime/"cuda13/cublas/lib/libcublas.so.13",runtime/"cuda13/cublas/lib/libcublasLt.so.13",runtime/"cuda13/rt/lib/libcudart.so.13",runtime/"cuda13/compat/libcuda.so.1"]
- if "tela" in source:files.extend([runtime/"cudnn/lib/libcudnn.so.9",deps/"cmake/data/bin/cmake",deps/"ninja-1.13.2.data/scripts/ninja"])
+ cmake,ninja,frontend=tool_paths(deps)
+ files.extend([runtime/"cudnn/lib/libcudnn.so.9",cmake,ninja])
+ frontend_identity=tree(frontend)
  f=runtime/"foundation-manifest.json"
  if f.is_file():files.append(f)
  # Hash only explicitly selected build inputs, not private user/model data.
  identities={str(p):{"resolved":str(p.resolve()),"sha256":sha(p)} for p in files}
- return {"schema":1,"stage":str(stage),"component":component,"sources":source,"runtime":str(runtime),"deps":str(deps) if deps else None,"pool_pages":pool_pages,"health_url":health_url,"gpu_lock":str(gpu_lock.resolve()),"pipeline_lock":str(pipeline_lock.resolve()),"templates":{k:sha(stage/k) for k in templates},"tools":identities,"builder":sha(pkg/"build_components.py"),"contract_code":sha(pkg/"build_contract.py")}
+ return {"schema":1,"stage":str(stage),"component":component,"sources":source,"runtime":str(runtime),"deps":str(deps) if deps else None,"pool_pages":pool_pages,"gcc_wrapper":str(gcc_wrapper.resolve()) if gcc_wrapper else None,"health_url":health_url,"gpu_lock":str(gpu_lock.resolve()),"pipeline_lock":str(pipeline_lock.resolve()),"templates":{k:sha(stage/k) for k in templates},"tools":identities,"frontend_headers":frontend_identity,"builder":sha(pkg/"build_components.py"),"contract_code":sha(pkg/"build_contract.py")}
 def write_contract(stage,value):
  p=stage/"build-contract.json"
  require(not p.exists() and not p.is_symlink(),"Build contract already exists")
@@ -64,7 +79,7 @@ def verify_assembly(pkg,stage,component,runtime,deps,receipt):
  c=json.loads(p.read_bytes())
  require(component in components(c["component"]),"Binary component mismatch")
  require(receipt.get("full_build") and receipt.get("contract_sha256")==sha(p),"Binary not bound to build contract")
- current=snapshot(pkg,stage,c["component"],runtime,deps,c["pool_pages"],c["health_url"],Path(c["gpu_lock"]),Path(c["pipeline_lock"]))
+ current=snapshot(pkg,stage,c["component"],runtime,deps,c["pool_pages"],c["health_url"],Path(c["gpu_lock"]),Path(c["pipeline_lock"]),Path(c["gcc_wrapper"]) if c.get("gcc_wrapper") else None)
  verify_contract(stage,current)
  return c
 def normalize_program(root):
