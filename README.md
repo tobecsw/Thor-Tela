@@ -5,6 +5,22 @@
 
 [中文](#中文) | [English](#english) | [v0.1.0 Release / 发布说明](RELEASE.md)
 
+## 先看这里 / Start here
+
+第二层：H3 推理引擎适配。复用 sfumato-ai/tela 原生模型算法，补足 SM110a 硬件支持并调优；可脱离 Studio 使用命令行。
+
+Layer 2 — H3 inference adaptation. Reuses sfumato-ai/tela model algorithms, adds SM110a support and tuning, and can run without Studio.
+
+**当前效果 / Verified results:** 12/12 测试；全量编译780.66秒；768×448、56帧带音频成片与既有引擎 SHA256 完全一致，46.11→46.08秒，峰值23302 MiB 不变。这是重建回归，不是对原版未适配引擎的加速。
+
+12/12 tests; full build 780.66 s; 768×448, 56-frame audio render byte-identical to the existing engine, 46.11→46.08 s, same peak 23302 MiB. This is rebuild regression evidence, not a speedup over unadapted upstream.
+
+**完整搭配 / Full stack:** [Thor-Foundation](https://github.com/tobecsw/Thor-Foundation) → [Thor-Tela](https://github.com/tobecsw/Thor-Tela) → [Thor-Studio](https://github.com/tobecsw/Thor-Studio)。底座 → 引擎 → 网页应用；foundation → inference → web UI. Foundation 可独立使用，Tela 不依赖 Studio；要完整网页生成，三个仓库都需要。 Foundation works independently; Tela needs no Studio; the complete web stack uses all three.
+
+**[完整复现教程 / Complete setup guide](https://github.com/tobecsw/Thor-Foundation/blob/main/GETTING-STARTED.md)** — 从克隆、环境预检、编译到网页启动。 Clone, preflight, build, launch and verify. 当前仅授权用户可访问；需另行准备兼容 Linux、官方运行库和模型资产，不是一键整机安装包。 Authorized access only; compatible Linux, vendor runtime and model assets are separate prerequisites.
+
+**与 [RTX 3080M Unlock](https://github.com/tobecsw/rtx3080m-unlock) 的区别 / Distinction:** 3080M Unlock 是独立 Ampere 笔记本 GPU 的 UEFI SS0 吞吐解锁实验（GPL-2.0-only），与 Thor Linux 软件栈无依赖关系，不能混用。 The 3080M project is an independent Ampere laptop GPU pre-Windows UEFI SS0 throughput experiment (GPL-2.0-only), not a Thor component or prerequisite.
+
 ## 中文
 
 在 [Tela 官方引擎](https://github.com/sfumato-ai/tela) 与 Thor-Foundation 基础上，提供 SM110a 必要适配和专项性能优化。最大化继承原生算法与功能，独立跟踪上游；保留经过实测的优化，不开发第二套推理引擎。不依赖 Thor-Studio。
@@ -31,7 +47,7 @@ SM110a adaptation and performance tuning for the [official Tela engine](https://
 - `tools/tela-tools/` and `refresh_tela.py`: independent build, source replay and upstream refresh.
 
 Build example: `python prepare_build_workspace.py --foundation ../Thor-Foundation --output /tmp/thor-tela-build-package`.
-For a fresh build, add `--repo <official-git-checkout> --stage <scratch>/native-verify-tela`, then run the generated `build_components.py` with explicit `--stage-root --runtime --deps --gpu-lock --pipeline-lock --health-url` (or `--standalone` on a dedicated board).
+For a fresh build, add `--repo <official-git-checkout> --stage <scratch>/native-verify-tela`, then run the generated `build_components.py` with the positional stage path and explicit `--stage-root --runtime --deps --gpu-lock --pipeline-lock --health-url` (or `--standalone` on a dedicated board).
 
 The launcher expects THOR_TELA_MODELS, THOR_TELA_SPILL, THOR_CUDA_ROOT, THOR_TELA_BINARY, THOR_OUTPUT_ROOT, THOR_STAGING_ROOT, THOR_FFPROBE, THOR_GPU_LOCK and THOR_PIPELINE_LOCK. Include Foundation's foundation directory on PYTHONPATH.
 
