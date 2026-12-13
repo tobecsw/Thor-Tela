@@ -19,8 +19,6 @@ Layer 2 — H3 inference adaptation. Reuses sfumato-ai/tela model algorithms, ad
 
 **[完整复现教程 / Complete setup guide](https://github.com/tobecsw/Thor-Foundation/blob/main/GETTING-STARTED.md)** — 从克隆、环境预检、编译到网页启动。 Clone, preflight, build, launch and verify. 当前仅授权用户可访问；需另行准备兼容 Linux、官方运行库和模型资产，不是一键整机安装包。 Authorized access only; compatible Linux, vendor runtime and model assets are separate prerequisites.
 
-**与 [RTX 3080M Unlock](https://github.com/tobecsw/rtx3080m-unlock) 的区别 / Distinction:** 3080M Unlock 是独立 Ampere 笔记本 GPU 的 UEFI SS0 吞吐解锁实验（GPL-2.0-only），与 Thor Linux 软件栈无依赖关系，不能混用。 The 3080M project is an independent Ampere laptop GPU pre-Windows UEFI SS0 throughput experiment (GPL-2.0-only), not a Thor component or prerequisite.
-
 ## 中文
 
 在 [Tela 官方引擎](https://github.com/sfumato-ai/tela) 与 Thor-Foundation 基础上，提供 SM110a 必要适配和专项性能优化。最大化继承原生算法与功能，独立跟踪上游；保留经过实测的优化，不开发第二套推理引擎。不依赖 Thor-Studio。
