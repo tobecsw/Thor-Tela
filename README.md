@@ -1,14 +1,43 @@
 # Thor-Tela
-Layer 2: official Tela source integration, SM110a adapter and optimized kernels, generic guarded engine CLI.
-Depends on Thor-Foundation and official Tela; never imports Thor-Studio.
-- tela/: external build patch, adapter kernels, CMake config and provenance.
-- runtime/engine_launch.py: independent launcher; expects explicit THOR_TELA_MODELS, THOR_TELA_SPILL, THOR_CUDA_ROOT, THOR_TELA_BINARY, THOR_OUTPUT_ROOT, THOR_STAGING_ROOT, THOR_FFPROBE, THOR_GPU_LOCK and THOR_PIPELINE_LOCK. Include Foundation's foundation directory on PYTHONPATH. Optional lifecycle integration is supplied by the deployer.
-- prepare_build_workspace.py: generate an isolated build workspace from this repo and a Foundation checkout; common header copied only at build time.
-- tools/tela-tools/: Tela-only guarded build, source replay and refresh.
-Example: python prepare_build_workspace.py --foundation ../Thor-Foundation --output /tmp/thor-tela-build-package
-For a fresh build, add --repo <official-git-checkout> --stage <scratch>/native-verify-tela to the workspace preparation command. It replays and verifies the recorded upstream source, stages the external adapter and CMake template. Then run the workspace build_components.py with explicit --stage-root, --runtime, --deps, --gpu-lock, --pipeline-lock and --health-url (or --standalone on a dedicated board). CMake/Ninja/cuDNN Frontend are selected from --deps; no exact Ninja version is required.
-The source reference describes the known-good build, not a runtime version lock. No upstream binaries or weights. Tela build patch remains subject to Tela license; preserve Pico MIT notice for adapted NVFP4 layout code.
 
-Refresh: python refresh_tela.py --foundation ../Thor-Foundation --repo <official-git-checkout> --commit <full-forward-commit> --output <new-candidate>. The candidate contains only Tela code and updated source provenance; resolve conflicts explicitly, build and validate before promotion. No change to the installed engine.
+**极简维护 · 能力解锁 · 性能调优**
+**Minimal Maintenance · Capability Unlocking · Performance Tuning**
 
-Validation: independent Git refresh/replay and clean staging are covered by the fixture test. SM110a configure succeeded on the actual board; kernel bytes match the previously built and tested production engine. Fresh full split compilation is tracked separately from the isolated runtime comparison.
+[中文](#中文) | [English](#english) | [v0.1.0 Release / 发布说明](RELEASE.md)
+
+## 中文
+
+在 [Tela 官方引擎](https://github.com/sfumato-ai/tela) 与 Thor-Foundation 基础上，提供 SM110a 必要适配和专项性能优化。最大化继承原生算法与功能，独立跟踪上游；保留经过实测的优化，不开发第二套推理引擎。不依赖 Thor-Studio。
+
+- `tela/`：外置构建补丁、专项适配、CMake 配置与来源记录。
+- `runtime/engine_launch.py`：独立引擎入口，使用显式环境变量配置模型、输出、共享运行库与资源锁。
+- `prepare_build_workspace.py`：从本仓库与 Foundation 生成隔离构建工作区。
+- `tools/tela-tools/`、`refresh_tela.py`：独立构建、源码重放和上游刷新。
+
+构建示例：`python prepare_build_workspace.py --foundation ../Thor-Foundation --output /tmp/thor-tela-build-package`。
+完整构建另传 `--repo <official-git-checkout> --stage <scratch>/native-verify-tela`，再使用生成的 `build_components.py`，显式指定 `--stage-root --runtime --deps --gpu-lock --pipeline-lock --health-url`（专用板可用 `--standalone`）。
+
+独立启动需配置 THOR_TELA_MODELS、THOR_TELA_SPILL、THOR_CUDA_ROOT、THOR_TELA_BINARY、THOR_OUTPUT_ROOT、THOR_STAGING_ROOT、THOR_FFPROBE、THOR_GPU_LOCK、THOR_PIPELINE_LOCK，并将 Foundation 的 foundation 目录加入 PYTHONPATH。
+
+更新示例：`python refresh_tela.py --foundation ../Thor-Foundation --repo <official-git-checkout> --commit <full-forward-commit> --output <new-candidate>`。来源提交用于复现，不锁定未来更新；解决冲突并验收后才切换。已完成独立全量编译及隔离生成回归，详见发布说明。
+
+## English
+
+SM110a adaptation and performance tuning for the [official Tela engine](https://github.com/sfumato-ai/tela), built on Thor-Foundation. Maximize upstream reuse and follow upstream independently; retain measured optimizations instead of building a second inference engine. No dependency on Thor-Studio.
+
+- `tela/`: external build patch, adapter kernels, CMake configuration and provenance.
+- `runtime/engine_launch.py`: independent launcher with explicit environment settings for model assets, output, runtime and resource locks.
+- `prepare_build_workspace.py`: isolated build workspace from this repository and Foundation.
+- `tools/tela-tools/` and `refresh_tela.py`: independent build, source replay and upstream refresh.
+
+Build example: `python prepare_build_workspace.py --foundation ../Thor-Foundation --output /tmp/thor-tela-build-package`.
+For a fresh build, add `--repo <official-git-checkout> --stage <scratch>/native-verify-tela`, then run the generated `build_components.py` with explicit `--stage-root --runtime --deps --gpu-lock --pipeline-lock --health-url` (or `--standalone` on a dedicated board).
+
+The launcher expects THOR_TELA_MODELS, THOR_TELA_SPILL, THOR_CUDA_ROOT, THOR_TELA_BINARY, THOR_OUTPUT_ROOT, THOR_STAGING_ROOT, THOR_FFPROBE, THOR_GPU_LOCK and THOR_PIPELINE_LOCK. Include Foundation's foundation directory on PYTHONPATH.
+
+Refresh: `python refresh_tela.py --foundation ../Thor-Foundation --repo <official-git-checkout> --commit <full-forward-commit> --output <new-candidate>`. Recorded commits provide reproducibility, not an upgrade lock. Resolve conflicts and validate before promotion. Full split compilation and isolated rendering passed; see release notes.
+
+## 许可 / Licensing
+
+保留 [Tela BSL 1.1](tela/LICENSE) 和 [Pico MIT](licenses/pico-MIT.txt) 声明；不附带模型或厂商二进制。自主代码公开许可尚未选定。
+Retain [Tela BSL 1.1](tela/LICENSE) and [Pico MIT](licenses/pico-MIT.txt) notices. No weights or vendor binaries. The public license for independently authored code is not yet selected. See [NOTICE](NOTICE.md).

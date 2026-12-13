@@ -2,8 +2,8 @@
   "source": "Rev.101 independent split",
   "deployment": "isolated Thor-U validation; production unchanged",
   "cloud_published": false,
-  "status": "source replay/configure/runtime passed; fresh full compile pending",
-  "runtime_revalidation_pending": true,
+  "status": "full split compilation and isolated candidate render passed",
+  "runtime_revalidation_pending": false,
   "tests": 12,
   "source_and_adapter_bytes_match_previous_full_build": true,
   "clean_configure": true,
@@ -12,5 +12,18 @@
   "same_binary_split_runtime": {
     "same_sha256": true,
     "seconds_change_percent": -4.54
+  },
+  "release": "v0.1.0",
+  "distribution": "private NAS source release",
+  "clean_clone_tests_total": 24,
+  "full_compile_seconds": 780.66,
+  "candidate_binary_sha256": "8cad97f804955a06996f974f128ff90c9ba9984e7dc4320a82a81b7a07680385",
+  "candidate_render": {
+    "baseline_seconds": 46.11,
+    "candidate_seconds": 46.08,
+    "same_sha256": true,
+    "peak_mib_both": 23302,
+    "production_unchanged": true,
+    "power_measured": false
   }
 }
