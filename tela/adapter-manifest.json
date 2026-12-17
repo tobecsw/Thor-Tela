@@ -1,14 +1,14 @@
 {
-  "kernels/attn/cudnn_sdpa.cpp": "dbf8269b4fa1a3b6101eec77480a9de2fadef772749fada8e00d384339297ebf",
-  "kernels/attn/cudnn_sdpa.cu": "96456b05c053351c870e58fdcdb89174cec0f01542da4fde03cefbd2485ebee0",
-  "kernels/attn/cudnn_sdpa.h": "6f833320aad39cef38f66e59dfdbfdfc5f7f2584d517806063a3f718beec5203",
+  "kernels/attn/cudnn_sdpa.cpp": "5b3d0802304068e83b8f37c1d456d32c5abc728d83688c3b3666149d57517db8",
+  "kernels/attn/cudnn_sdpa.cu": "e31d7f094d50078289d268f0a15411d5282634d74c31143b2c10d4eaee7714cf",
+  "kernels/attn/cudnn_sdpa.h": "64693c44d9453f890fdf3865c71a95cad5d27dc18595c681fdcf4b321ba35251",
   "kernels/attn/thor_cudnn_plan.hpp": "053de55e6c3d23c9ac2bcb9b17a42e7e2ba34da251015732e6cbadc666be427d",
-  "kernels/linear/tela_thor_algo.hpp": "7c0061afca90c29ef3eb137a1458fc22dc40adabbb7e2d3f3e94dbdca03a215f",
-  "kernels/linear/thor_dit_api.cu": "abc400615e702c9bd91104f4490d35ab1925547c46f5636b38be5227569e40ef",
-  "kernels/linear/thor_dit_api.h": "53dec6c28b05394f053dd0ccbe254514dbe9a3a7f571fb716467e0c026a33c1a",
-  "kernels/linear/thor_dit_epilogue.cuh": "774235c1690cb8ca1a83ce272c06f051327c23b98774767a985cfc22116cadbb",
-  "kernels/linear/thor_dit_epilogue_a8.cuh": "93265c07761054ceb553c55bebc75c9e1458794df8505cf37313278580f6351b",
-  "kernels/linear/thor_dit_official.cuh": "3d3f28107439a4955ec1b25831939818e0021ddd2604cbd37d0853dd7f17b45a",
-  "kernels/linear/thor_nvfp4.cu": "5d5e6e5b379c234879b286de1bc575d52c03c020cf5677c24bce3d077a1be2d4",
-  "tela-thor.cmake": "b7f465a6a6d9c05e65b927df01d9ac8e6cf7837b58b2df63f3c833d108745c54"
+  "kernels/linear/tela_thor_algo.hpp": "9a14bd242797c0d51aa3923c4b729d6377246a2795269dbd904af2f4206eeba2",
+  "kernels/linear/thor_dit_api.cu": "bdf40733fe24ac2a1381316530dfabd49bcb9f1b2e84a9505cc2cf01b23dfca9",
+  "kernels/linear/thor_dit_api.h": "eadbc30e1f1759a221fab8d05a3e03763c843bb3a9583469b14f4b33dec3c06a",
+  "kernels/linear/thor_dit_epilogue.cuh": "386f6154b85ab11dbe89bc318265190614cf181f5c8fd61575554bc827542cc9",
+  "kernels/linear/thor_dit_epilogue_a8.cuh": "3847058e47fe32425caafec26bd3c04e25752febfb1b18b9b4bd21267e1d6b5b",
+  "kernels/linear/thor_dit_official.cuh": "c77558c9094c4402658aad241ad42ce7a7f96b6660f719428219d7c3ec1c5791",
+  "kernels/linear/thor_nvfp4.cu": "d4f5203f81e4ebcc835d7cf3045495ec39df4fc6e4f6622d563c1bafbf621e04",
+  "tela-thor.cmake": "139f69c566d05140a31325562716f8542f0b5993b83931718ed6ec30460b0a1f"
 }

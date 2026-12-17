@@ -2,7 +2,7 @@
 #include "kernels/linear/nvfp4_internal.h"
 #include <cuda_bf16.h>
 #include <cuda_runtime.h>
-namespace h3::linear::nvfp4::thor_dit {
+namespace tela::linear::nvfp4::thor_dit {
 using detail::EpilogueKind;
 struct Branches { SwiGLUBranch values[4]; int count; };
 __device__ inline float dot(const __nv_bfloat16* mid,const __nv_bfloat16* up,int r,int j,int rank) {

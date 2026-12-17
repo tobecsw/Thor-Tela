@@ -87,7 +87,7 @@ try:
    for key,val in subs.items():c=c.replace(key,str(val))
    cmd[i]=c.replace(str(r/'toolchains/gcc13/g++-thor'),str(gpp))
   run('tela-configure',cmd,env,120)
-  run('tela-compile',[ninja,'-C',stage/'tela-build','-j1','h3-cli'],env,1800)
+  run('tela-compile',[ninja,'-C',stage/'tela-build','-j1','tela-cli'],env,1800)
   binary('tela-binary',stage/'tela-build/tela',env)
  verify_contract(stage,snapshot(pkg,stage,args.component,r,deps,args.pool_pages,args.health_url,args.gpu_lock,args.pipeline_lock,args.gcc_wrapper))
  receipt['full_build']=True

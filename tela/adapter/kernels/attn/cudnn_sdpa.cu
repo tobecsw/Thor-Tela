@@ -2,7 +2,7 @@
 #include "kernels/attn/rows.cuh"
 #include "core/check.h"
 #include "core/math.h"
-namespace h3::attn {
+namespace tela::attn {
 #ifdef H3_USE_CUDNN_SDPA
 namespace {
 constexpr int k_warps = 8;

@@ -1,0 +1,83 @@
+{
+  "stream2/result": {
+    "first": {
+      "seconds": 52.33,
+      "sha256": "9c3ff00556b8c2fc91b69a20b022311a3763d1c6dc8130aa10fee76548bb10dc",
+      "width": 768,
+      "height": 448,
+      "frames": 56,
+      "audio": true,
+      "min_host_available_kib": 5806132,
+      "stages": [
+        "[08:09:11] render \u00b7 render \u00b7 2.3 s at 0.33 MP \u00b7 37.3 s (DiT 21.3 \u00b7 encode 10.7 \u00b7 decode 5.0 \u00b7 other 0.3) \u00b7 16.0 s per output second \u00b7 vae minimax_h3_video_vae_i"
+      ],
+      "cache": 174173,
+      "video": "f33eaece4770f1f60d0addee83cc8441590bb937e208ce904932043a98058ff4",
+      "audio_pcm": "9913d3028409e78b7bdcd18f82b226e6cf1201bf4fd5a9d6e968dd84d8883d70"
+    },
+    "changed": {
+      "seconds": 52.33,
+      "sha256": "c1d293dae76ada6aea6c35f8a17d06ad0ec743e5188d180a170bfda5b138def9",
+      "width": 768,
+      "height": 448,
+      "frames": 56,
+      "audio": true,
+      "min_host_available_kib": 5798080,
+      "stages": [
+        "[08:10:09] render \u00b7 render \u00b7 2.3 s at 0.33 MP \u00b7 37.7 s (DiT 21.5 \u00b7 encode 10.9 \u00b7 decode 5.0 \u00b7 other 0.3) \u00b7 16.1 s per output second \u00b7 vae minimax_h3_video_vae_i"
+      ],
+      "cache": 389310,
+      "video": "fbb471e9ae53de73d4c9db5eaf08669bdf2557fbff505ff4e27c7a9879ec8941",
+      "audio_pcm": "799edde887ba9a0f724c4de7087637700c6182471dd515f8e6eb68bc8c5376f6"
+    },
+    "repeat": {
+      "seconds": 38.95,
+      "sha256": "b42c1892df278f3fc302213117b741dcbb4e5af3c38b073d24c475201454a87e",
+      "width": 768,
+      "height": 448,
+      "frames": 56,
+      "audio": true,
+      "min_host_available_kib": 5782404,
+      "stages": [
+        "[08:10:52] render \u00b7 render \u00b7 2.3 s at 0.33 MP \u00b7 23.2 s (DiT 17.9 \u00b7 encode 0.0 \u00b7 decode 5.0 \u00b7 other 0.2) \u00b7 9.9 s per output second \u00b7 vae minimax_h3_video_vae_int"
+      ],
+      "cache": 389310,
+      "video": "f33eaece4770f1f60d0addee83cc8441590bb937e208ce904932043a98058ff4",
+      "audio_pcm": "9913d3028409e78b7bdcd18f82b226e6cf1201bf4fd5a9d6e968dd84d8883d70"
+    }
+  },
+  "stream2cold/result": {
+    "first": {
+      "seconds": 49.2,
+      "sha256": "eff459d2bdf2d4576d8b40e5b1e9ec4b28eb168ae828c0593ce0c9c63ecda466",
+      "width": 768,
+      "height": 448,
+      "frames": 56,
+      "audio": true,
+      "min_host_available_kib": 5806824,
+      "stages": [
+        "[08:11:48] render \u00b7 render \u00b7 2.3 s at 0.33 MP \u00b7 34.2 s (DiT 18.4 \u00b7 encode 10.5 \u00b7 decode 5.0 \u00b7 other 0.3) \u00b7 14.7 s per output second \u00b7 vae minimax_h3_video_vae_i"
+      ],
+      "cache": 174173,
+      "video": "f33eaece4770f1f60d0addee83cc8441590bb937e208ce904932043a98058ff4",
+      "audio_pcm": "9913d3028409e78b7bdcd18f82b226e6cf1201bf4fd5a9d6e968dd84d8883d70"
+    }
+  },
+  "stream1/hit": {
+    "changed": {
+      "seconds": 45.04,
+      "sha256": "302543ebddcd846945df3b7e3a651a265b490fdb089197061fd22f8218c0d076",
+      "width": 768,
+      "height": 448,
+      "frames": 56,
+      "audio": true,
+      "min_host_available_kib": 5816292,
+      "stages": [
+        "[08:12:39] render \u00b7 render \u00b7 2.3 s at 0.33 MP \u00b7 30.0 s (DiT 17.9 \u00b7 encode 6.8 \u00b7 decode 5.0 \u00b7 other 0.3) \u00b7 12.9 s per output second \u00b7 vae minimax_h3_video_vae_in"
+      ],
+      "cache": 14908817598,
+      "video": "fbb471e9ae53de73d4c9db5eaf08669bdf2557fbff505ff4e27c7a9879ec8941",
+      "audio_pcm": "799edde887ba9a0f724c4de7087637700c6182471dd515f8e6eb68bc8c5376f6"
+    }
+  }
+}

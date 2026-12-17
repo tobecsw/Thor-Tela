@@ -15,7 +15,7 @@
 #include <unordered_map>
 #endif
 
-namespace h3::attn {
+namespace tela::attn {
 
 #ifdef H3_USE_CUDNN_SDPA
 void launch_cudnn_norm_rope(const Args&, const Source&, cudaStream_t);
@@ -238,4 +238,4 @@ bool try_attend_dense_cudnn(const Args&, const Source&, cudaStream_t) { return f
 
 #endif
 
-}  // namespace h3::attn
+}  // namespace tela::attn

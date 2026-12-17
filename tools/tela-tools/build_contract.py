@@ -46,7 +46,7 @@ def snapshot(pkg,stage,component,runtime,deps,pool_pages,health_url,gpu_lock,pip
  templates={"configure-template.json":"tela/configure-template.json"}
  for f,k in templates.items():
   require(sha(stage/f)==sha(pkg/k),"Build template changed: "+f)
- files=[runtime/"cuda13/toolkit/bin/nvcc",runtime/"toolchains/gcc13/usr/bin/aarch64-linux-gnu-g++-13",gcc_wrapper or runtime/"toolchains/gcc13/g++-thor",runtime/"cuda13/cublas/lib/libcublas.so.13",runtime/"cuda13/cublas/lib/libcublasLt.so.13",runtime/"cuda13/rt/lib/libcudart.so.13",runtime/"cuda13/compat/libcuda.so.1"]
+ files=[runtime/"cuda13/toolkit/bin/nvcc",runtime/"toolchains/gcc13/usr/bin/aarch64-linux-gnu-gcc-13",runtime/"toolchains/gcc13/usr/bin/aarch64-linux-gnu-g++-13",gcc_wrapper or runtime/"toolchains/gcc13/g++-thor",runtime/"cuda13/cublas/lib/libcublas.so.13",runtime/"cuda13/cublas/lib/libcublasLt.so.13",runtime/"cuda13/rt/lib/libcudart.so.13",runtime/"cuda13/compat/libcuda.so.1"]
  cmake,ninja,frontend=tool_paths(deps)
  files.extend([runtime/"cudnn/lib/libcudnn.so.9",cmake,ninja])
  frontend_identity=tree(frontend)

@@ -1,5 +1,7 @@
 # Thor-Tela
 
+**Thor-H3 / NVIDIA Thor · tobecsw** — [0.5.22 AWQ 按层加载实验 / opt-in streaming](experiments/awq-stream/README.md).
+
 **极简维护 · 能力解锁 · 性能调优**
 **Minimal Maintenance · Capability Unlocking · Performance Tuning**
 

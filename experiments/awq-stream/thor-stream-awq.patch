@@ -1,0 +1,92 @@
+--- a/native/src/models/qwen3vl/qwen3vl_weights.cpp
++++ b/native/src/models/qwen3vl/qwen3vl_weights.cpp
+@@ -1344,6 +1344,19 @@
+   host.nvfp4_scales_packed = true;
+   host.nvfp4_has_pre_scale = has_pre_scale;
+   load_final_norm(checkpoint, cfg, host);
++  // Thor-H3 / tobecsw: use the original AWQ checkpoint for cache misses.
++  if (has_pre_scale && os::env_var("TELA_THOR_STREAM_AWQ") == "1" &&
++      !PackedLayerCache::open_mapped(spec, lay.total)) {
++    host.pieces.slot_bytes = lay.slot;
++    Placer view(std::vector<std::byte*>(std::size_t(v_pieces + cfg.layers), nullptr), &checkpoint);
++    if (v_pieces > 0) walk_vision(view, cfg, v_pieces);
++    host.pieces.copies = view.take_copies();
++    host.pieces.copies.resize(v_pieces + cfg.layers);
++    host.unpinned_reason = "thor_stream_awq";
++    log("text_nvfp4", "Thor-H3 stream AWQ");
++    return host;
++  }
++
+ 
+   std::vector<HostCopy> copies;
+   std::vector<ComfyCodeSlice> code_slices;
+@@ -2146,6 +2159,18 @@
+                                has_smooth ? "on" : "off", use_hess ? "on" : "off", sec, out_path.string()));
+ }
+ 
++
++void thor_stream_layer(const Safetensors& file, const Config& cfg, int layer,
++                       std::byte* dst, PinnedUploader& loader) {
++  std::vector<HostCopy> copies;
++  std::vector<ComfyCodeSlice> codes;
++  std::vector<ComfyScaleJob> scales;
++  std::vector<PreScaleJob> pre;
++  enqueue_comfy_nvfp4_layer(file, cfg, std::string(cfg.lm_root()) + "layers." + std::to_string(layer) + ".",
++                            dst, true, copies, codes, scales, pre);
++  run_comfy_nvfp4_jobs(loader, copies, codes, scales, pre);
++}
++
+ Host load_nvfp4(const Safetensors& checkpoint, const Config& cfg, WeightPrecision precision, bool load_vision,
+                 bool allow_pin, const fs::path& spill_dir, std::size_t peer_host_need_bytes) {
+   if (!is_nvfp4_precision(precision))
+--- a/native/src/models/qwen3vl/qwen3vl.cpp
++++ b/native/src/models/qwen3vl/qwen3vl.cpp
+@@ -43,6 +43,7 @@
+ 
+ #include "kernels/linear/thor_dit_api.h"
+ namespace tela::text_encoder {
++void thor_stream_layer(const Safetensors&, const Config&, int, std::byte*, PinnedUploader&);
+ namespace thor { void gemm(nn::Ctx&, const linear::Coded&, const linear::Weight&, __nv_bfloat16*, bool); }
+ static bool thor_nvfp4_enabled() {
+   int dev = 0;
+@@ -1035,6 +1036,10 @@
+       CUDA_CHECK(cudaSetDevice(cuda_dev));
+       const bool from_mmap = e.file.has_value();
+       bool used_mmap = false;
++      const bool stream_awq = e.file && e.host.unpinned_reason &&
++          std::string_view(e.host.unpinned_reason) == "thor_stream_awq";
++      std::vector<std::byte> scratch(stream_awq ? slot_bytes + 256 : 0);
++      auto* stage = reinterpret_cast<std::byte*>((reinterpret_cast<std::uintptr_t>(scratch.data()) + 255) & ~std::uintptr_t(255));
+       std::vector<DevCopy> batch;
+       for (int layer = 0; layer < num_layers; ++layer) {
+         const int s = layer % ring_slots;
+@@ -1045,6 +1050,12 @@
+           lk.unlock();
+           freed[s].wait_on(copy);
+         }
++        if (stream_awq) {
++          thor_stream_layer(*e.file, e.cfg, layer, stage, *e.uploader);
++          CUDA_CHECK(cudaMemcpyAsync(dev[s], stage, slot_bytes, cudaMemcpyHostToDevice, copy));
++          CUDA_CHECK(cudaStreamSynchronize(copy));
++          used_mmap = true;
++        } else {
+         const auto& layer_copies = e.host.pieces.copies[static_cast<std::size_t>(e.host.vision_piece_count + layer)];
+         batch.clear();
+         batch.reserve(layer_copies.size());
+@@ -1064,6 +1075,7 @@
+           }
+         }
+         e.uploader->upload_batch(batch, copy);
++        }
+         copied[s].record(copy);
+         {
+           std::lock_guard<std::mutex> lk(mu);
+@@ -1856,7 +1868,7 @@
+ 
+   auto try_populate_lm_vram = [&]() -> bool {
+     if (e.lm_vram_layers >= layer_limit && e.lm_vram.capacity() > 0) return true;
+-    if (!e.allow_vram_cache) return false;
++    if (!e.allow_vram_cache || (e.host.unpinned_reason && std::string_view(e.host.unpinned_reason) == "thor_stream_awq")) return false;
+     if (static_cast<std::size_t>(e.host.vision_piece_count + layer_limit) > e.host.pieces.copies.size()) return false;
+ 
+     std::vector<std::size_t> offsets(static_cast<std::size_t>(layer_limit), 0);

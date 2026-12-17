@@ -4,7 +4,7 @@
 #include <cublasLt.h>
 #include "kernels/linear/tela_thor_algo.hpp"
 #include "kernels/linear/nvfp4_format.h"
-namespace h3::linear::nvfp4::thor_dit {
+namespace tela::linear::nvfp4::thor_dit {
 __device__ size_t swidx(int r,int k,int kb){return (((((size_t(r/128)*(kb/4)+k/4)*32+(r&31))*4+((r&127)/32))*4)+(k&3));}
 __global__ void swizzle(const uint8_t* src,uint8_t* dst,int rows,int padded,int kb,int stride){
  size_t i=size_t(blockIdx.x)*blockDim.x+threadIdx.x;if(i>=size_t(padded)*kb)return;

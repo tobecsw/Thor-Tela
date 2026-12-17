@@ -8,7 +8,7 @@
 #include <iostream>
 #include <mutex>
 #include <unordered_map>
-namespace h3::thor_algo {
+namespace tela::thor_algo {
 struct Config {
  std::string mode, tag, dir;
  Config(){auto get=[](const char* n){const char* s=std::getenv(n);return s?std::string(s):std::string();};

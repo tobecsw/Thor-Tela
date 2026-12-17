@@ -7,7 +7,7 @@
 #include "kernels/linear/tela_thor_algo.hpp"
 #include <stdexcept>
 #include <string>
-namespace h3::text_encoder::thor {
+namespace tela::text_encoder::thor {
 namespace {
 void ltcheck(cublasStatus_t s){if(s!=CUBLAS_STATUS_SUCCESS)throw std::runtime_error("Thor NVFP4 cuBLASLt: "+std::to_string(int(s)));}
 __device__ size_t swidx(int r,int k,int kb){return (((((size_t(r/128)*(kb/4)+k/4)*32+(r&31))*4+((r&127)/32))*4)+(k&3));}
