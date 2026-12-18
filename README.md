@@ -1,5 +1,7 @@
 # Thor-Tela
 
+[Thor-Tela v0.5.24](https://github.com/tobecsw/Thor-Tela/releases/tag/v0.5.24) · 对应上游 `5fd228e`，沿用外置补丁。ARM64 SM110a 已编译并通过板端 doctor。下方 AWQ 实验沿用 0.5.22，未纳入本次验证。
+
 **Thor-H3 / NVIDIA Thor · tobecsw** — [0.5.22 AWQ 按层加载实验 / opt-in streaming](experiments/awq-stream/README.md).
 
 **极简维护 · 能力解锁 · 性能调优**
