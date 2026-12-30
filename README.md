@@ -1,10 +1,10 @@
 # Thor-Tela
 
-**本地最新生产验收 / Latest local production validation:** Tela 0.6.1 R3 (`f606750…`, SM110a), 已配合 Studio 0.5.9 完成56/124帧隔离及56帧生产回归；音视频解码哈希一致。明确入口 [v0.6.1-r3](https://github.com/tobecsw/Thor-Tela/releases/tag/v0.6.1-r3)；公共0.5.24/0.5.25是历史发布。下方 AWQ 实验仍为旧版本证据。
+**本地最新生产验收 / Latest local production:** Tela 0.6.2 R4 (b714e241…, SM110a), full build + 56f synthetic render identical decoded A/V to R3, native manual production upgrade verified. [v0.6.2-r4](https://github.com/tobecsw/Thor-Tela/releases/tag/v0.6.2-r4). R3 0.6.1 and 0.5.24/0.5.25 remain historical releases and evidence; no new 124f/45GiB claim.
 
 [补丁功能与验收清单 / Patch and regression manifest](https://github.com/tobecsw/Thor-H3/blob/main/PATCH-MANIFEST.md)
 
-R3 uses the same verified binary and paired external launcher. Existing installations must manually update BOTH the paired external launcher and Studio adapter first, then manually check/upgrade the signed engine channel. The R3 tag intentionally stays invisible to old numeric-only updaters. Fresh installs select the explicitly verified package, not generic GitHub `releases/latest`. A fresh source build with a different binary hash requires its own validation; never bypass the managed pool guard.
+R4 uses the exact newly verified binary and paired external launcher (also accepts the previous signed R3 on rollback). Existing installations must manually update BOTH the paired external launcher and Studio adapter first, then manually check/upgrade the signed engine channel. The R4 tag intentionally stays invisible to old R3 and numeric-only updaters. Fresh installs select the explicitly verified package, not generic GitHub `releases/latest`. A fresh source build with a different binary hash requires its own validation; never bypass the managed pool guard.
 
 **Thor-H3 / NVIDIA Thor · tobecsw** — [0.5.22 AWQ 按层加载实验 / opt-in streaming](experiments/awq-stream/README.md).
 

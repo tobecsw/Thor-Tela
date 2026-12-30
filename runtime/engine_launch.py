@@ -103,9 +103,9 @@ def run():
   if expected<1:raise ValueError('Invalid frame count')
   setflag(cmd,'--preload-codecs','off')
   # Only this manually selected, verified build supports the DRIVE-specific ledger.
-  if engine.stat().st_size==47859552:
+  if engine.stat().st_size in (47859552,47792608):
    with engine.open('rb') as exe:
-    if hashlib.file_digest(exe,'sha256').hexdigest()=='4937d5f4a5479d4ef43707c2ceee3558f3e4e6c849f8b6e56d43d404f1fd1f9d':
+    if hashlib.file_digest(exe,'sha256').hexdigest() in ('4937d5f4a5479d4ef43707c2ceee3558f3e4e6c849f8b6e56d43d404f1fd1f9d','de8b823dc72316800ad51cecc6d2964ca9eb0a4ee54c14728204a5a622819f6f'):
      info=mem()
      reserved=info['HugePages_Total']*info['Hugepagesize']
      if reserved!=info['Hugetlb'] or not 0<reserved<info['MemTotal']:

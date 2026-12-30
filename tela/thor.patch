@@ -1,5 +1,5 @@
 diff --git a/native/apps/tela/doctor.h b/native/apps/tela/doctor.h
-index 1c528abe93f3d9cf42d1c6177d80861342b19d62..a04c358b98a73c2ec3b3d6ac69d5d8523560b2e4 100644
+index ad52a69..a743120 100644
 --- a/native/apps/tela/doctor.h
 +++ b/native/apps/tela/doctor.h
 @@ -397,6 +397,11 @@ inline nlohmann::json to_json(const DoctorReport& r) {
@@ -26,33 +26,165 @@ index 1c528abe93f3d9cf42d1c6177d80861342b19d62..a04c358b98a73c2ec3b3d6ac69d5d852
        {"host", {{"os", r.os_name}, {"ram_total_mb", r.ram_total_bytes >> 20},
                  {"ram_avail_mb", r.ram_avail_bytes >> 20}, {"effective_available_bytes", r.ram_avail_bytes},
                  {"pin_free_bytes", r.pin_free_bytes}, {"allow_pin", r.allow_pin},
+diff --git a/native/src/core/capacity.cpp b/native/src/core/capacity.cpp
+index 8e0dbaf..6e7aaf8 100644
+--- a/native/src/core/capacity.cpp
++++ b/native/src/core/capacity.cpp
+@@ -10,6 +10,8 @@
+ #include <algorithm>
+ #include <array>
+ #include <cstdio>
++#include <cstdlib>
++#include <fstream>
+ #include <cstring>
+ #include <stdexcept>
+ #include <string>
+@@ -131,12 +133,52 @@ Reading sample_device(int device, std::size_t owned_bytes, bool is_uma) {
+   });
+ }
+ 
++// A managed DRIVE guest may expose CUDA's pre-reserved hugetlb pool as
++// integrated. Only the device admission ledger has a separate capacity.
++// Host RAM, commit, cgroup, pin, disk and device/process limits remain active.
++static bool detect_thor_dedicated_pool(int device) {
++#if defined(H3_THOR_SM110A_BUILD) && defined(__aarch64__) && defined(__linux__)
++  const char* enable = std::getenv("TELA_THOR_RESERVED_POOL");
++  if (!enable || std::strcmp(enable, "1") != 0 || device != 0) return false;
++  cudaDeviceProp p{};
++  CUDA_CHECK(cudaGetDeviceProperties(&p, device));
++  if (!p.integrated || p.major != 11 || p.minor != 0) return false;
++  std::ifstream input("/proc/meminfo");
++  std::string line;
++  unsigned long long total = 0, page_kib = 0, reserved_kib = 0, ram_kib = 0;
++  while (std::getline(input, line)) {
++    const char* s = line.c_str();
++    if (std::sscanf(s, "HugePages_Total: %llu", &total) == 1) continue;
++    if (std::sscanf(s, "Hugepagesize: %llu kB", &page_kib) == 1) continue;
++    if (std::sscanf(s, "Hugetlb: %llu kB", &reserved_kib) == 1) continue;
++    (void)std::sscanf(s, "MemTotal: %llu kB", &ram_kib);
++  }
++  if (!total || page_kib != 2048 || total > (1ULL << 30) ||
++      total * page_kib != reserved_kib || reserved_kib >= ram_kib ||
++      p.totalGlobalMem != reserved_kib * 1024ULL)
++    throw std::runtime_error("Thor: reserved pool topology mismatch");
++  std::fprintf(stderr, "[thor-pool] dedicated GPU ledger %llu KiB\n", reserved_kib);
++  return true;
++#else
++  (void)device;
++  return false;
++#endif
++}
++
++// Re-sampling the process account must use the same GPU topology as
++// discovery. A cgroup's RAM ceiling applies only to host allocations.
++static bool thor_dedicated_pool(int device) {
++  if (device != 0) return false;
++  static const bool dedicated = detect_thor_dedicated_pool(0);
++  return dedicated;
++}
++
+ std::vector<Limit> discover_resource(Resource r) {
+   if (r.kind != ResourceKind::device && r.kind != ResourceKind::process)
+     throw std::invalid_argument("missing memory resource");
+   int integrated = 0;
+   CUDA_CHECK(cudaDeviceGetAttribute(&integrated, cudaDevAttrIntegrated, r.id));
+-  const bool is_uma = integrated != 0;
++  const bool is_uma = integrated != 0 && !thor_dedicated_pool(r.id);
+   const Reading dev = sample_device(r.id, 0, is_uma);
+   return {{{ResourceKind::device, r.id},
+            Account{.free_bytes = dev.free_bytes, .cap_bytes = dev.cap_bytes, .observed_used_bytes = dev.used_bytes},
+@@ -240,7 +282,8 @@ std::optional<Reading> observe_memory(const Limit& lim) {
+     return sample_device(lim.resource.id, lim.account.owned_bytes, lim.is_unified_memory);
+   }
+   if (lim.resource.kind == ResourceKind::process) {
+-    const Reading dev = sample_device(lim.resource.id, lim.account.owned_bytes, is_unified_memory(lim.resource.id));
++    const Reading dev = sample_device(lim.resource.id, lim.account.owned_bytes,
++                                      is_unified_memory(lim.resource.id) && !thor_dedicated_pool(lim.resource.id));
+     return observe_process_reading(dev.free_bytes, dev.used_bytes);
+   }
+   return observe_host_memory(lim);
+diff --git a/native/src/core/heap.cpp b/native/src/core/heap.cpp
+index 66771ea..76224ab 100644
+--- a/native/src/core/heap.cpp
++++ b/native/src/core/heap.cpp
+@@ -4,6 +4,7 @@
+ 
+ #include <algorithm>
+ #include <chrono>
++#include <cstdio>
+ #include <cstring>
+ #include <new>
+ #include <stdexcept>
+@@ -170,7 +171,8 @@ Heap::VmmChunk Heap::map_chunk_with_settle(std::uintptr_t address, std::size_t s
+   admission::Ledger::Grant grant;
+   for (int attempt = 0;; ++attempt) {
+     try { grant = cuda::reserve_device_vram(device_, size); break; }
+-    catch (const admission::Exhausted&) {
++    catch (const admission::Exhausted& e) {
++      std::fprintf(stderr, "[thor-pool] ledger %s request=%zu\n", e.what(), size);
+       if (attempt > 0 || !is_wddm_ || !unmapped_since_grow_) throw std::runtime_error(oom_message(device_, "Heap: physical allocation"));
+       unmapped_since_grow_ = false;
+       std::this_thread::sleep_for(std::chrono::milliseconds(k_wddm_unmap_settle_ms));
+@@ -186,6 +188,7 @@ Heap::VmmChunk Heap::map_chunk_with_settle(std::uintptr_t address, std::size_t s
+           std::this_thread::sleep_for(std::chrono::milliseconds(k_wddm_unmap_settle_ms));
+           rc = cu.mem_create(&handle, size, &prop, 0);
+         }
++        if (rc != CUDA_SUCCESS) std::fprintf(stderr, "[thor-pool] driver=%d request=%zu\n", int(rc), size);
+         check_driver(rc, "physical allocation", device_);
+         check_driver(cu.mem_map(CUdeviceptr(address), size, 0, handle, 0), "map", device_);
+       },
 diff --git a/native/src/gpu/profile.cpp b/native/src/gpu/profile.cpp
-index 5be0946b8b3359229144b9976896c4549a533428..226153d2801f09c0902f651fbfcdcec379032a1b 100644
+index 5b25dcb..59eb774 100644
 --- a/native/src/gpu/profile.cpp
 +++ b/native/src/gpu/profile.cpp
-@@ -7,6 +7,7 @@
- #include "gpu/memory_plan.h"
+@@ -4,6 +4,7 @@
+ #include "core/os.h"
+ #include "core/parse.h"
  
- #include <stdexcept>
 +#include <cstdlib>
- #include <type_traits>
+ #include <stdexcept>
+ #include <string>
  
- namespace tela::gpu {
-@@ -84,6 +85,13 @@ bool has_fp4_device(int device) noexcept {
+@@ -46,4 +47,15 @@ bool has_fp4_device(int device) noexcept {
    return cc == 120 || cc == 121;
  }
  
 +bool thor_text_nvfp4_device(int device) noexcept {
++  if (!os::has_cuda_driver()) return false;
 +  cudaDeviceProp prop{};
-+  if (cudaGetDeviceProperties(&prop, device) != cudaSuccess) { (void)cudaGetLastError(); return false; }
++  if (cudaGetDeviceProperties(&prop, device) != cudaSuccess) {
++    (void)cudaGetLastError();
++    return false;
++  }
 +  const char* v = std::getenv("TELA_THOR_NVFP4");
 +  return prop.major == 11 && prop.minor == 0 && v && std::string_view(v) == "1";
 +}
 +
- // Discrete GDDR/HBM reports half data rate; integrated sm_121 (GB10) reports full LPDDR5X rate.
- double dram_peak_gbps(int mem_clock_khz, int bus_bits, bool is_integrated) noexcept {
-   return (is_integrated ? 1.0 : 2.0) * double(mem_clock_khz) * 1e3 * (double(bus_bits) / 8.0) / 1e9;
-@@ -93,7 +101,7 @@ attn::Device device(const Facts& facts) { return {.sms = facts.sms, .smem_per_sm
+ }  // namespace tela::gpu
+diff --git a/native/src/gpu/profile.h b/native/src/gpu/profile.h
+index b7d0f74..02b636b 100644
+--- a/native/src/gpu/profile.h
++++ b/native/src/gpu/profile.h
+@@ -12,5 +12,6 @@ namespace tela::gpu {
+ Facts read(int device);
+ std::string device_name(int device);
+ bool has_fp4_device(int device) noexcept;
++bool thor_text_nvfp4_device(int device) noexcept;
+ 
+ }  // namespace tela::gpu
+diff --git a/native/src/gpu/profile_host.cpp b/native/src/gpu/profile_host.cpp
+index 967c635..91d0046 100644
+--- a/native/src/gpu/profile_host.cpp
++++ b/native/src/gpu/profile_host.cpp
+@@ -2,6 +2,7 @@
+ 
+ #include "core/parse.h"
+ 
++#include <cstdlib>
+ #include <stdexcept>
+ #include <string>
+ #include <type_traits>
+@@ -57,7 +58,7 @@ attn::Device device(const Facts& facts) {
  
  Profile pick(const Facts& facts, const Overrides& overrides) {
    // sm_75: Tesla T4 / RTX 20xx e2e + Spark verified on #365 after the #361 SMEM fit.
@@ -61,35 +193,27 @@ index 5be0946b8b3359229144b9976896c4549a533428..226153d2801f09c0902f651fbfcdcec3
    const bool unsupported = facts.cc == 80 || facts.cc < 75;
    const Support support = tested ? Support::tested : (unsupported ? Support::unsupported : Support::untested);
    Profile profile{.facts = facts, .support = support};
-@@ -116,12 +124,12 @@ Profile pick(const Facts& facts, const Overrides& overrides) {
+@@ -81,14 +82,16 @@ Profile pick(const Facts& facts, const Overrides& overrides) {
  }
  
  bool supported(linear::Format format, const Facts& facts) {
 -  return format != linear::Format::nvfp4 || facts.has_fp4;
-+  return format != linear::Format::nvfp4 || facts.has_fp4 || (facts.cc==110 && std::getenv("TELA_THOR_EXPERIMENTAL_DIT"));
++  return format != linear::Format::nvfp4 || facts.has_fp4 ||
++         (facts.cc == 110 && std::getenv("TELA_THOR_EXPERIMENTAL_DIT"));
  }
+ 
  bool supported(linear::Path, const Facts&) { return true; }
+ 
  bool supported(linear::Format format, linear::Path path, const Facts& facts) {
    if (format == linear::Format::nvfp4)
 -    return (path == linear::Path::base || path == linear::Path::w4a8) && facts.has_fp4;
-+    return (path == linear::Path::base || path == linear::Path::w4a8) && (facts.has_fp4 || (facts.cc==110 && std::getenv("TELA_THOR_EXPERIMENTAL_DIT")));
++    return (path == linear::Path::base || path == linear::Path::w4a8) &&
++           (facts.has_fp4 || (facts.cc == 110 && std::getenv("TELA_THOR_EXPERIMENTAL_DIT")));
    return !(format == linear::Format::int4 && path == linear::Path::base && facts.cc >= 90);
  }
- bool supported(attn::Path path, const Facts& facts) {
-diff --git a/native/src/gpu/profile.h b/native/src/gpu/profile.h
-index 3a9d233ed7080abe820602136da2c3149f5f8763..519ad1eb2a4199f89d26c9a0c7e9081981e827ad 100644
---- a/native/src/gpu/profile.h
-+++ b/native/src/gpu/profile.h
-@@ -66,6 +66,7 @@ struct Profile {
- Facts read(int device);
- std::string device_name(int device);
- bool has_fp4_device(int device) noexcept;
-+bool thor_text_nvfp4_device(int device) noexcept;
- double dram_peak_gbps(int mem_clock_khz, int bus_bits, bool is_integrated) noexcept;
- attn::Device device(const Facts& facts);
- Profile pick(const Facts& facts, const Overrides& overrides);
+ 
 diff --git a/native/src/kernels/attn/attn.cu b/native/src/kernels/attn/attn.cu
-index d736dfc1c4714ca059a705f3af0f492e7d9c16d0..389fc3f6b534f30dad2f7cff5086436dfefd70f4 100644
+index d736dfc..389fc3f 100644
 --- a/native/src/kernels/attn/attn.cu
 +++ b/native/src/kernels/attn/attn.cu
 @@ -1,4 +1,5 @@
@@ -107,7 +231,7 @@ index d736dfc1c4714ca059a705f3af0f492e7d9c16d0..389fc3f6b534f30dad2f7cff5086436d
    prepare_dense(args.path, src, plan.order, eff_kv, args.heads, ops, stream);
    run_dense(args.path, src, plan.order, args.rows, args.heads, ops, pick_shape(args.path, args.device), args.out,
 diff --git a/native/src/kernels/linear/blas.cpp b/native/src/kernels/linear/blas.cpp
-index 68c4de168d1b317d20df5d371e99e4e290b9a17e..d3ba494ec29ac5caf3c0a7434818eefe4872bfd9 100644
+index 68c4de1..d3ba494 100644
 --- a/native/src/kernels/linear/blas.cpp
 +++ b/native/src/kernels/linear/blas.cpp
 @@ -1,4 +1,5 @@
@@ -163,7 +287,7 @@ index 68c4de168d1b317d20df5d371e99e4e290b9a17e..d3ba494ec29ac5caf3c0a7434818eefe
      entry = created.get();
      algo_cache.emplace(key, std::move(created));
 diff --git a/native/src/kernels/linear/int8.cu b/native/src/kernels/linear/int8.cu
-index ac9450f17878078038230080d225d7d74c4f721a..f06ee4fe9bf6003f1d0ea9d945784e4e5657eec9 100644
+index 76e2b81..570c397 100644
 --- a/native/src/kernels/linear/int8.cu
 +++ b/native/src/kernels/linear/int8.cu
 @@ -5,6 +5,7 @@
@@ -534,10 +658,10 @@ index ac9450f17878078038230080d225d7d74c4f721a..f06ee4fe9bf6003f1d0ea9d945784e4e
    quantize_to<true>(Weights{w}, static_cast<std::int8_t*>(out.codes), out.scale, out.rows, out.cols, seed.has_value(), seed.value_or(0), stream);
  }
 diff --git a/native/src/kernels/linear/linear.h b/native/src/kernels/linear/linear.h
-index a77e04d8b0e02401b17a4bf785e7c66c6f91c079..0db3415d360cbb1f4ab39872acd28a3f398e3a7b 100644
+index 8215088..2ff76ea 100644
 --- a/native/src/kernels/linear/linear.h
 +++ b/native/src/kernels/linear/linear.h
-@@ -161,6 +161,7 @@ std::size_t swiglu_quant_scratch_bytes(int rows, int h);
+@@ -137,6 +137,7 @@ std::size_t swiglu_quant_scratch_bytes(int rows, int h);
  Coded multiply_swiglu_quantize(const Coded& x, const Weight& w, void* fc2_codes_mem, void* scratch_f32,
                                 cudaStream_t stream, const SwiGLUBranch* branches = nullptr, int branch_count = 0,
                                 __nv_bfloat16* act_out = nullptr);
@@ -545,8 +669,28 @@ index a77e04d8b0e02401b17a4bf785e7c66c6f91c079..0db3415d360cbb1f4ab39872acd28a3f
  void quantize_weight(const float* w, std::optional<std::uint64_t> seed, const Weight& out, cudaStream_t stream);
  void quantize_weight_f16(const __half* w, std::optional<std::uint64_t> seed, const Weight& out, cudaStream_t stream);
  void quantize_weight_bf16(const __nv_bfloat16* w, std::optional<std::uint64_t> seed, const Weight& out, cudaStream_t stream);
+diff --git a/native/src/models/h3/codecs.cpp b/native/src/models/h3/codecs.cpp
+index 9895cf2..a1170ad 100644
+--- a/native/src/models/h3/codecs.cpp
++++ b/native/src/models/h3/codecs.cpp
+@@ -1616,6 +1616,15 @@ Decoded Codecs::decode(const model::Result& result, const model::Request& reques
+     if (decode_audio) {
+       impl_->decode_audio_to(out, result.audio, request.audio_t, request.audio_scale, arena, stream);
+       gpu::sync_download(stream);
++#if defined(H3_THOR_SM110A_BUILD) && defined(__aarch64__) && defined(__linux__)
++      // [thor-pool] The PCM owns its samples after the download fence.
++      // Single-use renders need no audio decoder while streaming video.
++      if (impl_->is_oneshot.load(std::memory_order_acquire) &&
++          os::env_var("TELA_THOR_RESERVED_POOL") == "1") {
++        std::lock_guard<std::mutex> lock(impl_->state_mu);
++        impl_->audio_dec.reset();
++      }
++#endif
+       if (is_partial_audio_lock(audio_mode, audio_window))
+         splice_audio_window(out.audio, out.audio_rate,
+                             forced_audio_source(in, g.audio_mode, g.is_guide0_prompt_only(), audio_window),
 diff --git a/native/src/models/h3/options.cpp b/native/src/models/h3/options.cpp
-index 1eba4f9eae2646e599381aa1140629865e14032f..9cac542d594771ccf6a23612d74b9ad5dbb09288 100644
+index fd10bfc..bec40cc 100644
 --- a/native/src/models/h3/options.cpp
 +++ b/native/src/models/h3/options.cpp
 @@ -1,3 +1,4 @@
@@ -585,7 +729,7 @@ index 1eba4f9eae2646e599381aa1140629865e14032f..9cac542d594771ccf6a23612d74b9ad5
    if (!overrides.weights) {
      std::error_code ec;
 diff --git a/native/src/models/h3/options.h b/native/src/models/h3/options.h
-index b958f9b8acb3d2850619c23dea9d5c15e048715c..e96cd4d0b773e4eb98c850bb4c58b7160bf21f04 100644
+index b958f9b..e96cd4d 100644
 --- a/native/src/models/h3/options.h
 +++ b/native/src/models/h3/options.h
 @@ -130,7 +130,8 @@ inline std::filesystem::path find_default_text_encoder(const std::filesystem::pa
@@ -599,10 +743,10 @@ index b958f9b8acb3d2850619c23dea9d5c15e048715c..e96cd4d0b773e4eb98c850bb4c58b716
  std::filesystem::path find_default_image_vae(std::span<const parse::ModelRoot> roots);
  inline std::filesystem::path find_default_image_vae(const std::filesystem::path& models_dir) {
 diff --git a/native/src/models/h3/pipeline.cpp b/native/src/models/h3/pipeline.cpp
-index eabf40656053e2c41ef721da6bfea01dbf45f5e1..53aa699d2583a45e566a9257a481758d4a99c1dc 100644
+index 4d70ef5..8e67900 100644
 --- a/native/src/models/h3/pipeline.cpp
 +++ b/native/src/models/h3/pipeline.cpp
-@@ -253,6 +253,7 @@ model::Options resolve_options(model::Options options, bool query_gpu = true, bo
+@@ -264,6 +264,7 @@ model::Options resolve_options(model::Options options, bool query_gpu = true, bo
    engine::apply_env_defaults(options);
    const auto roots = parse::model_search_roots(options.has_explicit_models ? options.models : fs::path{});
    const bool has_fp4 = query_gpu ? gpu::has_fp4_device(options.device) : false;
@@ -610,7 +754,7 @@ index eabf40656053e2c41ef721da6bfea01dbf45f5e1..53aa699d2583a45e566a9257a481758d
    if (options.checkpoint.empty() && !options.pack.is_remake)
      options.checkpoint = model::find_default_checkpoint(roots, has_fp4);
    if (options.checkpoint.empty())
-@@ -260,7 +261,7 @@ model::Options resolve_options(model::Options options, bool query_gpu = true, bo
+@@ -271,7 +272,7 @@ model::Options resolve_options(model::Options options, bool query_gpu = true, bo
                                   ? "remake mode requires an explicit --checkpoint (e.g. viggle_remake_swap_*)"
                                   : "the checkpoint is not set (--checkpoint, or a preset that names it)");
    options.checkpoint = parse::resolve_model(options.checkpoint, "diffusion_models", roots, "checkpoint", true, emit_log);
@@ -620,7 +764,7 @@ index eabf40656053e2c41ef721da6bfea01dbf45f5e1..53aa699d2583a45e566a9257a481758d
      options.plato_key = parse::resolve_model(options.plato_key, "plato_keys", roots, "plato_key", true, emit_log);
    model::resolve_vae_paths(options, roots, true, emit_log, allow_preview_download);
 diff --git a/native/src/models/qwen3vl/qwen3vl.cpp b/native/src/models/qwen3vl/qwen3vl.cpp
-index 7d2f71ab5a237f19a93fcf0dac10d551b37db47e..28a1b76b9e7eeb34feafa69ab29b95a7bc82fdaa 100644
+index 31bf849..fa58ad2 100644
 --- a/native/src/models/qwen3vl/qwen3vl.cpp
 +++ b/native/src/models/qwen3vl/qwen3vl.cpp
 @@ -1,3 +1,4 @@
@@ -683,7 +827,7 @@ index 7d2f71ab5a237f19a93fcf0dac10d551b37db47e..28a1b76b9e7eeb34feafa69ab29b95a7
      if (c.is_measuring()) return;
      if (is_swiglu) linear::nvfp4::multiply_swiglu(xq, w, y, c.stream, path);
 diff --git a/native/src/nn/linear.cpp b/native/src/nn/linear.cpp
-index 8a26bf148aff0e24e4485e0882d57506bb2dd7f0..55b6066ad1bbd2bad7c355cfe0f5b7f87e4e184a 100644
+index 8a26bf1..55b6066 100644
 --- a/native/src/nn/linear.cpp
 +++ b/native/src/nn/linear.cpp
 @@ -4,6 +4,7 @@
@@ -782,7 +926,7 @@ index 8a26bf148aff0e24e4485e0882d57506bb2dd7f0..55b6066ad1bbd2bad7c355cfe0f5b7f8
  
  }
 diff --git a/native/src/nn/linear.h b/native/src/nn/linear.h
-index e70919fa4afbaa615fe1db6b795a603a22e5d609..80b98f57a4001282fb592b069a95adbe81f27c75 100644
+index e70919f..80b98f5 100644
 --- a/native/src/nn/linear.h
 +++ b/native/src/nn/linear.h
 @@ -93,6 +93,9 @@ struct PreparedInput {
@@ -805,7 +949,7 @@ index e70919fa4afbaa615fe1db6b795a603a22e5d609..80b98f57a4001282fb592b069a95adbe
                         const Gate* gate_out, Tensor<__nv_bfloat16> y_tmp, bool fuse_gate,
                         PostChunkFn post, void* post_ctx, int post_begin, int post_end, int local,
 diff --git a/native/src/nn/mlp.cpp b/native/src/nn/mlp.cpp
-index efaabe019959996167281a2ae1ff9d372b59a640..e1248ee5a3f2f1f88fb97e8230c8d6261866a312 100644
+index efaabe0..e1248ee 100644
 --- a/native/src/nn/mlp.cpp
 +++ b/native/src/nn/mlp.cpp
 @@ -191,6 +191,8 @@ void run_mlp(const Mlp& mlp, Ctx& c, detail::NormMode norm_mode, const RmsNorm<_
@@ -862,126 +1006,3 @@ index efaabe019959996167281a2ae1ff9d372b59a640..e1248ee5a3f2f1f88fb97e8230c8d626
                                h_mut, gate_out, fc2_y_tmp, fuse_fc2_gate,
                                chunk_post_fc2 ? hooks.post_fc2 : nullptr, hooks.post_ctx,
                                hooks.post_begin, hooks.post_end, local, chunk_r0, n);
-diff --git a/native/src/core/capacity.cpp b/native/src/core/capacity.cpp
---- a/native/src/core/capacity.cpp
-+++ b/native/src/core/capacity.cpp
-@@ -12,6 +12,8 @@
- #include <algorithm>
- #include <array>
- #include <cstdio>
-+#include <cstdlib>
-+#include <fstream>
- #include <cstring>
- #include <format>
- #include <limits>
-@@ -143,11 +145,52 @@
-   constexpr auto k_cap = static_cast<std::uintmax_t>(std::numeric_limits<std::size_t>::max() / 2);
-   return ec ? static_cast<std::size_t>(k_cap) : static_cast<std::size_t>(std::min(sp.available, k_cap));
- }
-+
-+// A managed DRIVE guest may expose CUDA's pre-reserved hugetlb pool as
-+// integrated. Only the device admission ledger has a separate capacity.
-+// Host RAM, commit, cgroup, pin, disk and device/process limits remain active.
-+static bool detect_thor_dedicated_pool(int device) {
-+#if defined(H3_THOR_SM110A_BUILD) && defined(__aarch64__) && defined(__linux__)
-+  const char* enable = std::getenv("TELA_THOR_RESERVED_POOL");
-+  if (!enable || std::strcmp(enable, "1") != 0 || device != 0) return false;
-+  cudaDeviceProp p{};
-+  CUDA_CHECK(cudaGetDeviceProperties(&p, device));
-+  if (!p.integrated || p.major != 11 || p.minor != 0) return false;
-+  std::ifstream input("/proc/meminfo");
-+  std::string line;
-+  unsigned long long total = 0, page_kib = 0, reserved_kib = 0, ram_kib = 0;
-+  while (std::getline(input, line)) {
-+    const char* s = line.c_str();
-+    if (std::sscanf(s, "HugePages_Total: %llu", &total) == 1) continue;
-+    if (std::sscanf(s, "Hugepagesize: %llu kB", &page_kib) == 1) continue;
-+    if (std::sscanf(s, "Hugetlb: %llu kB", &reserved_kib) == 1) continue;
-+    (void)std::sscanf(s, "MemTotal: %llu kB", &ram_kib);
-+  }
-+  if (!total || page_kib != 2048 || total > (1ULL << 30) ||
-+      total * page_kib != reserved_kib || reserved_kib >= ram_kib ||
-+      p.totalGlobalMem != reserved_kib * 1024ULL)
-+    throw std::runtime_error("Thor: reserved pool topology mismatch");
-+  std::fprintf(stderr, "[thor-pool] dedicated GPU ledger %llu KiB\n", reserved_kib);
-+  return true;
-+#else
-+  (void)device;
-+  return false;
-+#endif
-+}
-+
-+// Re-sampling the process account must use the same GPU topology as
-+// discovery. A cgroup's RAM ceiling applies only to host allocations.
-+static bool thor_dedicated_pool(int device) {
-+  if (device != 0) return false;
-+  static const bool dedicated = detect_thor_dedicated_pool(0);
-+  return dedicated;
-+}
-+
- std::vector<Limit> discover_resource(Resource r) {
-   if (r.kind != ResourceKind::device && r.kind != ResourceKind::process) throw std::invalid_argument("missing memory resource");
-   int integrated = 0;
-   CUDA_CHECK(cudaDeviceGetAttribute(&integrated, cudaDevAttrIntegrated, r.id));
--  const bool is_uma = integrated != 0;
-+  const bool is_uma = integrated != 0 && !thor_dedicated_pool(r.id);
-   const Reading dev = sample_device(r.id, 0, is_uma);
-   return {{{ResourceKind::device, r.id},
-            Account{.free_bytes = dev.free_bytes, .cap_bytes = dev.cap_bytes, .observed_used_bytes = dev.used_bytes},
-@@ -238,7 +281,7 @@
-     return sample_device(lim.resource.id, lim.account.owned_bytes, lim.is_unified_memory);
-   }
-   if (lim.resource.kind == ResourceKind::process) {
--    const Reading dev = sample_device(lim.resource.id, lim.account.owned_bytes, is_unified_memory(lim.resource.id));
-+    const Reading dev = sample_device(lim.resource.id, lim.account.owned_bytes, is_unified_memory(lim.resource.id) && !thor_dedicated_pool(lim.resource.id));
-     return Reading{.free_bytes = dev.free_bytes, .used_bytes = dev.used_bytes};
-   }
-   return observe_host(lim, os::host_capacity());
-diff --git a/native/src/core/heap.cpp b/native/src/core/heap.cpp
---- a/native/src/core/heap.cpp
-+++ b/native/src/core/heap.cpp
-@@ -4,6 +4,7 @@
- 
- #include <algorithm>
- #include <chrono>
-+#include <cstdio>
- #include <cstring>
- #include <new>
- #include <stdexcept>
-@@ -169,7 +170,8 @@
-   admission::Ledger::Grant grant;
-   for (int attempt = 0;; ++attempt) {
-     try { grant = cuda::reserve_device_vram(device_, size); break; }
--    catch (const admission::Exhausted&) {
-+    catch (const admission::Exhausted& e) {
-+      std::fprintf(stderr, "[thor-pool] ledger %s request=%zu\n", e.what(), size);
-       if (attempt > 0 || !is_wddm_ || !unmapped_since_grow_) throw std::runtime_error(oom_message(device_, "Heap: physical allocation"));
-       unmapped_since_grow_ = false;
-       std::this_thread::sleep_for(std::chrono::milliseconds(k_wddm_unmap_settle_ms));
-@@ -185,6 +187,7 @@
-           std::this_thread::sleep_for(std::chrono::milliseconds(k_wddm_unmap_settle_ms));
-           rc = cu.mem_create(&handle, size, &prop, 0);
-         }
-+        if (rc != CUDA_SUCCESS) std::fprintf(stderr, "[thor-pool] driver=%d request=%zu\n", int(rc), size);
-         check_driver(rc, "physical allocation", device_);
-         check_driver(cu.mem_map(CUdeviceptr(address), size, 0, handle, 0), "map", device_);
-       },
-diff --git a/native/src/models/h3/codecs.cpp b/native/src/models/h3/codecs.cpp
---- a/native/src/models/h3/codecs.cpp
-+++ b/native/src/models/h3/codecs.cpp
-@@ -1580,6 +1580,15 @@
-     if (decode_audio) {
-       impl_->decode_audio_to(out, result.audio, request.audio_t, request.audio_scale, arena, stream);
-       gpu::sync_download(stream);
-+#if defined(H3_THOR_SM110A_BUILD) && defined(__aarch64__) && defined(__linux__)
-+      // [thor-pool] The PCM owns its samples after the download fence.
-+      // Single-use renders need no audio decoder while streaming video.
-+      if (impl_->is_oneshot.load(std::memory_order_acquire) &&
-+          os::env_var("TELA_THOR_RESERVED_POOL") == "1") {
-+        std::lock_guard<std::mutex> lock(impl_->state_mu);
-+        impl_->audio_dec.reset();
-+      }
-+#endif
-       if (is_partial_audio_lock(audio_mode, audio_window))
-         splice_audio_window(out.audio, out.audio_rate,
-                             forced_audio_source(in, g.audio_mode, g.is_guide0_prompt_only(), audio_window),

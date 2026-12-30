@@ -30,3 +30,9 @@ First private source release, based on the archived NAS baseline with validated 
 | Native Studio update | 0.4.11 → 0.4.12; explicit and automatic failure rollback passed |
 
 No production switch. Release tags support reproducibility without locking future updates. Validated on the existing Thor-U only; not all workflows, other physical boards, energy consumption or full recovery drills were tested. Future capabilities such as FP4 attention are not release prerequisites. No model weights, vendor binaries or private configurations are distributed. Retain upstream licenses and attribution; the public license for independent code remains undecided.
+
+## R4 / 2026-12-30
+
+- Upstream Tela v0.6.2 b714e2419016; 18-file external SM110a adaptation, pinned full source tree and exact signed package. Official Studio remains v0.5.9; Foundation remains v0.1.0.
+- Actual full build and portable ABI5; real synthetic 56-frame 768×448 INT8/audio with decoded audio and video exactly equal to prior R3; all 50 DiT layers resident, zero streamed blocks, graph on, peak22.902GiB, minimum ordinary RAM2507MiB, maximum60.5°C. Native44.02s, final completion sample46.48s; this single test demonstrates compatibility, not improved speed or larger arbitrary workloads. Dedicated-ledger diagnostic text was not observed; exact compiled macro and launcher hash gate retained.
+- Production native manual signed update 0.6.1→0.6.2, exact prior R3 rollback pointer, original configuration retained. Fresh isolated signed installation without GPU and old R3 launcher rejection passed. No autonomous model switching or auto-upgrade. Seppia vendored BSL license retained.

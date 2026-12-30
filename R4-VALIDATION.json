@@ -1,0 +1,41 @@
+{
+  "version": "0.6.2",
+  "upstream_commit": "b714e2419016fe2b7475c354fcfda447cc5d67bd",
+  "patch_revision": "R4",
+  "engine_sha256": "de8b823dc72316800ad51cecc6d2964ca9eb0a4ee54c14728204a5a622819f6f",
+  "package_sha256": "57ca4985a61b56088ab39af52c322df8117e852a543cc9ddf21022aefb10a277",
+  "validation": {
+    "frames": 56,
+    "width": 768,
+    "height": 448,
+    "audio": true,
+    "seconds": 46.48,
+    "host_min_mib": 2507,
+    "peak_pool_gib": 22.902,
+    "temp_max": 60.5,
+    "decoded_matches_prior_r3": true,
+    "all_dit_resident": true,
+    "streamed_blocks": 0,
+    "cuda_graph": true,
+    "ledger_diagnostic_marker_seen": false,
+    "all_hugepages_released": true
+  },
+  "native_core_seconds": 44.02,
+  "native_manual_upgrade": true,
+  "prior_R3_rollback_pointer_verified": true,
+  "official_studio_version": "0.5.9",
+  "fresh_no_gpu_install": {
+    "signed_unpack": true,
+    "old_pair_rejected": true,
+    "new_portable_start": true,
+    "engine": "0.6.2",
+    "studio_integrity": true,
+    "ui": true,
+    "default_40": true,
+    "manual": true,
+    "no_gpu": true,
+    "x99_opt_in_disabled": true
+  },
+  "same_physical_board_only": true,
+  "previous_R3_long_tests_not_repeated": true
+}
