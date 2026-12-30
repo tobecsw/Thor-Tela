@@ -1,6 +1,10 @@
 # Thor-Tela
 
-[Thor-Tela v0.5.24](https://github.com/tobecsw/Thor-Tela/releases/tag/v0.5.24) · 对应上游 `5fd228e`，沿用外置补丁。ARM64 SM110a 已编译并通过板端 doctor。下方 AWQ 实验沿用 0.5.22，未纳入本次验证。
+**本地最新生产验收 / Latest local production validation:** Tela 0.6.1 R3 (`f606750…`, SM110a), 已配合 Studio 0.5.9 完成56/124帧隔离及56帧生产回归；音视频解码哈希一致。明确入口 [v0.6.1-r3](https://github.com/tobecsw/Thor-Tela/releases/tag/v0.6.1-r3)；公共0.5.24/0.5.25是历史发布。下方 AWQ 实验仍为旧版本证据。
+
+[补丁功能与验收清单 / Patch and regression manifest](https://github.com/tobecsw/Thor-H3/blob/main/PATCH-MANIFEST.md)
+
+R3 uses the same verified binary and paired external launcher. Existing installations must manually update BOTH the paired external launcher and Studio adapter first, then manually check/upgrade the signed engine channel. The R3 tag intentionally stays invisible to old numeric-only updaters. Fresh installs select the explicitly verified package, not generic GitHub `releases/latest`. A fresh source build with a different binary hash requires its own validation; never bypass the managed pool guard.
 
 **Thor-H3 / NVIDIA Thor · tobecsw** — [0.5.22 AWQ 按层加载实验 / opt-in streaming](experiments/awq-stream/README.md).
 
@@ -15,7 +19,7 @@
 
 Layer 2 — H3 inference adaptation. Reuses sfumato-ai/tela model algorithms, adds SM110a support and tuning, and can run without Studio.
 
-**当前效果 / Verified results:** 12/12 测试；全量编译780.66秒；768×448、56帧带音频成片与既有引擎 SHA256 完全一致，46.11→46.08秒，峰值23302 MiB 不变。这是重建回归，不是对原版未适配引擎的加速。
+**历史 v0.1.0 回归 / Historical verified results:** 12/12 测试；全量编译780.66秒；768×448、56帧带音频成片与既有引擎 SHA256 完全一致，46.11→46.08秒，峰值23302 MiB 不变。这是重建回归，不是对原版未适配引擎的加速。
 
 12/12 tests; full build 780.66 s; 768×448, 56-frame audio render byte-identical to the existing engine, 46.11→46.08 s, same peak 23302 MiB. This is rebuild regression evidence, not a speedup over unadapted upstream.
 
