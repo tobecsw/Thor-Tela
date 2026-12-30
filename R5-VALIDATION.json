@@ -1,0 +1,33 @@
+{
+  "revision": "R5 external control layer",
+  "engine": "Tela 0.6.2 R4 signed engine unchanged",
+  "studio": "official 0.5.9 pristine",
+  "foundation": "v0.1.0 unchanged",
+  "new_public_launcher_sha256": "1632cd6232031242ea5fc07ef87cee433f19319fb9e2cd858b05011fd4a3c5aa",
+  "local_prior_evidence": {
+    "step600_synthetic": {
+      "width": 928,
+      "height": 544,
+      "frames": 124,
+      "steps": 8,
+      "audio": "AAC stereo 32 kHz",
+      "wall_sec": 104.4,
+      "native_core_sec": 103.41,
+      "dit_sec": 75.44,
+      "vae_sec": 14.55,
+      "peak_reported_gpu_gib": 23.15,
+      "resident_layers": 50,
+      "streamed_dit_layers": 0,
+      "long_run_temperature_qualification": false,
+      "temperature_sample_max_c": 75.718,
+      "note": "Partial monitoring stopped early after incorrect cancel endpoint; actual task completed. Temperature threshold was exceeded. Not a full-coverage thermal pass, not a universal performance claim."
+    },
+    "end_to_end_model_identity_checks": 15,
+    "local_guard_and_ui_verified": true,
+    "local_native_driver_checks": 13
+  },
+  "public_candidate_scope": "Source/manifest/static and isolated no-GPU fixtures; no new GPU or second board acceptance",
+  "same_binary": true,
+  "no_new_engine_asset": true,
+  "no_weights_or_private_configs": true
+}

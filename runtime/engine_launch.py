@@ -46,6 +46,21 @@ def probe(ff,p):
 def frames(ff,p):
  s=next(x for x in probe(ff,p)['streams'] if x['codec_type']=='video')
  return int(s.get('nb_frames') or 1)
+
+def large_video_plan(info,minimum,frames,size,verified_r4,env):
+ """Use Tela native RAM budget on qualified large video; do not invent a new allocator."""
+ geo=re.fullmatch(r"([0-9]+)x([0-9]+)",size or "")
+ if not verified_r4 or frames<124 or not geo or int(geo[1])*int(geo[2])<928*544:return None
+ floor=int(env.get("THOR_SPILL_MIN_GIB","8"))
+ limit=int(env.get("THOR_LARGE_VIDEO_HOST_CAP_MIB","0"))
+ if floor<6 or (limit!=0 and limit<512):raise ValueError("Invalid protected spill/host policy")
+ physical=info["MemTotal"]-info["HugePages_Total"]*info["Hugepagesize"]
+ cap=min(physical,info["MemAvailable"]-minimum-512*1024)//1024
+ if limit:cap=min(cap,limit)
+ if cap<512:raise RuntimeError("Large video host admission: insufficient protected RAM")
+ return cap,floor*1024**3
+def spill_free(path):
+ d=os.statvfs(path);return d.f_bavail*d.f_frsize
 def run():
  args=sys.argv[1:];r=req('THOR_CUDA_ROOT');engine=req('THOR_TELA_BINARY')
  models=req('THOR_TELA_MODELS');spill=req('THOR_TELA_SPILL')
@@ -95,7 +110,7 @@ def run():
   if final.suffix.lower() not in ('.mp4','.png','.jpg','.jpeg','.webp','.wav'):raise ValueError('Invalid media output')
  if final.exists() or final.is_symlink():raise ValueError('Existing output preserved')
  if not final.parent.is_dir() or not jobstage.is_dir() or final.parent.stat().st_dev!=jobstage.stat().st_dev:raise ValueError('Staging/output filesystem mismatch')
- expected=1
+ expected=1;verified_r4=False;large_floor=0
  if kind=='render':
   expected=int(value(cmd,'--frames','1'))
   if '-i' in cmd and '--upscaler' in cmd and '--checkpoint' not in cmd:
@@ -105,7 +120,9 @@ def run():
   # Only this manually selected, verified build supports the DRIVE-specific ledger.
   if engine.stat().st_size in (47859552,47792608):
    with engine.open('rb') as exe:
-    if hashlib.file_digest(exe,'sha256').hexdigest() in ('4937d5f4a5479d4ef43707c2ceee3558f3e4e6c849f8b6e56d43d404f1fd1f9d','de8b823dc72316800ad51cecc6d2964ca9eb0a4ee54c14728204a5a622819f6f'):
+    engine_sha=hashlib.file_digest(exe,'sha256').hexdigest()
+    if engine_sha in ('4937d5f4a5479d4ef43707c2ceee3558f3e4e6c849f8b6e56d43d404f1fd1f9d','de8b823dc72316800ad51cecc6d2964ca9eb0a4ee54c14728204a5a622819f6f'):
+     verified_r4=engine_sha=='de8b823dc72316800ad51cecc6d2964ca9eb0a4ee54c14728204a5a622819f6f'
      info=mem()
      reserved=info['HugePages_Total']*info['Hugepagesize']
      if reserved!=info['Hugetlb'] or not 0<reserved<info['MemTotal']:
@@ -146,6 +163,13 @@ def run():
   m=mem()
   pool=resource_pool.snapshot(m)
   if not resource_pool.available_for_job(pool,minimum):raise RuntimeError('GPU or host resources are not idle')
+  if kind=='render':
+   plan=large_video_plan(m,minimum,expected,value(cmd,'--size',''),verified_r4,os.environ)
+   if plan:
+    cap,large_floor=plan
+    if spill_free(spill)<large_floor:raise RuntimeError(f'Large video requires {large_floor//1024**3} GiB free spill space')
+    env['TELA_RAM_BUDGET']=str(cap)+'mb'
+    print(f'Thor host planner: cap={cap} MiB; available={m["MemAvailable"]//1024} MiB, guard={minimum//1024} MiB',flush=True)
   if kind=='render' and budget is not None:launch_budget(budget)
   if not model_job and os.environ.get('THOR_LIFECYCLE_MODULE'):
    sys.path.insert(0,os.environ['THOR_LIFECYCLE_MODULE'])
@@ -158,7 +182,10 @@ def run():
   start=time.monotonic();low=0
   while child.poll() is None:
    m=mem();low=low+1 if m['MemAvailable']<minimum else 0
-   if cancel or low>=3 or m['SwapTotal']!=0 or time.monotonic()-start>7200:finish();raise RuntimeError('Cancelled or resource guard activated')
+   disk_low=bool(large_floor and spill_free(spill)<large_floor)
+   if cancel or low>=3 or m['SwapTotal']!=0 or disk_low or time.monotonic()-start>7200:
+    reason='external cancellation' if cancel else (f'ordinary RAM {m["MemAvailable"]//1024} MiB below {minimum//1024} MiB for {low} consecutive samples' if low>=3 else ('swap detected' if m['SwapTotal'] else (f'spill volume below {large_floor//1024**3} GiB reserve' if disk_low else 'runtime limit')))
+    finish();raise RuntimeError('Resource guard: '+reason)
    try:child.wait(timeout=1)
    except subprocess.TimeoutExpired:pass
   if cancel:return 143
