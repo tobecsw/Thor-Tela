@@ -102,6 +102,17 @@ def run():
    inp=inside(value(cmd,'-i'),out);expected=frames(ff,inp)
   if expected<1:raise ValueError('Invalid frame count')
   setflag(cmd,'--preload-codecs','off')
+  # Only this manually selected, verified build supports the DRIVE-specific ledger.
+  if engine.stat().st_size==47859552:
+   with engine.open('rb') as exe:
+    if hashlib.file_digest(exe,'sha256').hexdigest()=='4937d5f4a5479d4ef43707c2ceee3558f3e4e6c849f8b6e56d43d404f1fd1f9d':
+     info=mem()
+     reserved=info['HugePages_Total']*info['Hugepagesize']
+     if reserved!=info['Hugetlb'] or not 0<reserved<info['MemTotal']:
+      raise RuntimeError('Reserved pool topology mismatch')
+     env['TELA_THOR_RESERVED_POOL']='1'
+     env['TELA_RAM_BUDGET']=str((info['MemTotal']-reserved)//1024)+'mb'
+
   from resource_pool import validate_budget, snapshot
   def launch_budget(raw):
    m=re.fullmatch(r"([0-9]+(?:\.[0-9]+)?)(gb|mb)",raw.lower())
@@ -148,7 +159,8 @@ def run():
   while child.poll() is None:
    m=mem();low=low+1 if m['MemAvailable']<minimum else 0
    if cancel or low>=3 or m['SwapTotal']!=0 or time.monotonic()-start>7200:finish();raise RuntimeError('Cancelled or resource guard activated')
-   time.sleep(1)
+   try:child.wait(timeout=1)
+   except subprocess.TimeoutExpired:pass
   if cancel:return 143
   if child.returncode:return child.returncode if child.returncode>0 else 128-child.returncode
   if not tmp.is_file() or not tmp.stat().st_size:raise RuntimeError('No output')

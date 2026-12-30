@@ -1,9 +1,9 @@
 {
   "tela": {
+    "commit": "f606750be9eb8a3dc5a6f14f314ebca2c767b374",
+    "license_sha256": "5240e720645145e6954402270874884196f157c66c2ade168b47352cd67a9db2",
+    "patch_sha256": "719faaad301c281cbebdbf421aa68520e5c86f96ec14299d0194b40bb688db6b",
     "repository": "https://github.com/sfumato-ai/tela",
-    "commit": "5fd228e9062d23fe05c63dc1409cdd8e0e5c1285",
-    "source_tree_manifest_sha256": "f30d5532fdea4d3746b3928304455a1e7037e4fce36721772c72f8152e7d9dfa",
-    "patch_sha256": "cbbc10174c00131b2afd53d99c6d0871eca8552d11fad2bd149bc59c09dfa022",
-    "license_sha256": "5240e720645145e6954402270874884196f157c66c2ade168b47352cd67a9db2"
+    "source_tree_manifest_sha256": "ca541ace3a91d1e87ad795b01e2b45a8bd28a1865f1784e311006a1bfd0f40b6"
   }
 }

@@ -1,8 +1,8 @@
 diff --git a/native/apps/tela/doctor.h b/native/apps/tela/doctor.h
-index c23b353d29ec5aaff13f530f7ab9271a1defff89..5b3dfd730c8dde2403b7f3cf20ba972589f07d1e 100644
+index 1c528abe93f3d9cf42d1c6177d80861342b19d62..a04c358b98a73c2ec3b3d6ac69d5d8523560b2e4 100644
 --- a/native/apps/tela/doctor.h
 +++ b/native/apps/tela/doctor.h
-@@ -383,6 +383,11 @@ inline nlohmann::json to_json(const DoctorReport& r) {
+@@ -397,6 +397,11 @@ inline nlohmann::json to_json(const DoctorReport& r) {
        {"cuda_toolkit", r.cuda_toolkit},
        {"cuda_architectures", r.compiled_archs},
        {"l2_hints", r.l2_hints},
@@ -14,7 +14,7 @@ index c23b353d29ec5aaff13f530f7ab9271a1defff89..5b3dfd730c8dde2403b7f3cf20ba9725
    };
    if (!r.l2_hints && !r.l2_hints_reason.empty()) build_json["l2_hints_reason"] = r.l2_hints_reason;
    return {
-@@ -394,7 +399,10 @@ inline nlohmann::json to_json(const DoctorReport& r) {
+@@ -408,7 +413,10 @@ inline nlohmann::json to_json(const DoctorReport& r) {
                 {"support", r.support_status}, {"kernel_image_ok", r.kernel_image_ok},
                 {"kernel_image_error", r.kernel_image_error}, {"vram_free_mb", r.vram_free_bytes >> 20},
                 {"vram_total_mb", r.vram_total_bytes >> 20}, {"driver_version", r.driver_version},
@@ -27,18 +27,18 @@ index c23b353d29ec5aaff13f530f7ab9271a1defff89..5b3dfd730c8dde2403b7f3cf20ba9725
                  {"ram_avail_mb", r.ram_avail_bytes >> 20}, {"effective_available_bytes", r.ram_avail_bytes},
                  {"pin_free_bytes", r.pin_free_bytes}, {"allow_pin", r.allow_pin},
 diff --git a/native/src/gpu/profile.cpp b/native/src/gpu/profile.cpp
-index 1187e926fd02778b5133c4c09906ebebf47eaf38..8bda2b6c9d254d17eef6ea5d1f9eb9ea34c7c2e6 100644
+index 5be0946b8b3359229144b9976896c4549a533428..226153d2801f09c0902f651fbfcdcec379032a1b 100644
 --- a/native/src/gpu/profile.cpp
 +++ b/native/src/gpu/profile.cpp
-@@ -4,6 +4,7 @@
- #include "core/parse.h"
+@@ -7,6 +7,7 @@
+ #include "gpu/memory_plan.h"
  
  #include <stdexcept>
 +#include <cstdlib>
  #include <type_traits>
  
  namespace tela::gpu {
-@@ -77,6 +78,13 @@ bool has_fp4_device(int device) noexcept {
+@@ -84,6 +85,13 @@ bool has_fp4_device(int device) noexcept {
    return cc == 120 || cc == 121;
  }
  
@@ -52,7 +52,7 @@ index 1187e926fd02778b5133c4c09906ebebf47eaf38..8bda2b6c9d254d17eef6ea5d1f9eb9ea
  // Discrete GDDR/HBM reports half data rate; integrated sm_121 (GB10) reports full LPDDR5X rate.
  double dram_peak_gbps(int mem_clock_khz, int bus_bits, bool is_integrated) noexcept {
    return (is_integrated ? 1.0 : 2.0) * double(mem_clock_khz) * 1e3 * (double(bus_bits) / 8.0) / 1e9;
-@@ -86,7 +94,7 @@ attn::Device device(const Facts& facts) { return {.sms = facts.sms, .smem_per_sm
+@@ -93,7 +101,7 @@ attn::Device device(const Facts& facts) { return {.sms = facts.sms, .smem_per_sm
  
  Profile pick(const Facts& facts, const Overrides& overrides) {
    // sm_75: Tesla T4 / RTX 20xx e2e + Spark verified on #365 after the #361 SMEM fit.
@@ -61,7 +61,7 @@ index 1187e926fd02778b5133c4c09906ebebf47eaf38..8bda2b6c9d254d17eef6ea5d1f9eb9ea
    const bool unsupported = facts.cc == 80 || facts.cc < 75;
    const Support support = tested ? Support::tested : (unsupported ? Support::unsupported : Support::untested);
    Profile profile{.facts = facts, .support = support};
-@@ -109,12 +117,12 @@ Profile pick(const Facts& facts, const Overrides& overrides) {
+@@ -116,12 +124,12 @@ Profile pick(const Facts& facts, const Overrides& overrides) {
  }
  
  bool supported(linear::Format format, const Facts& facts) {
@@ -77,10 +77,10 @@ index 1187e926fd02778b5133c4c09906ebebf47eaf38..8bda2b6c9d254d17eef6ea5d1f9eb9ea
  }
  bool supported(attn::Path path, const Facts& facts) {
 diff --git a/native/src/gpu/profile.h b/native/src/gpu/profile.h
-index 29b31cbde06f565a9a072f0c7155cffcb3c19b86..4d73ccdf4112ce8b1d255cfb4a5bf36da441ce13 100644
+index 3a9d233ed7080abe820602136da2c3149f5f8763..519ad1eb2a4199f89d26c9a0c7e9081981e827ad 100644
 --- a/native/src/gpu/profile.h
 +++ b/native/src/gpu/profile.h
-@@ -62,6 +62,7 @@ struct Profile {
+@@ -66,6 +66,7 @@ struct Profile {
  Facts read(int device);
  std::string device_name(int device);
  bool has_fp4_device(int device) noexcept;
@@ -107,7 +107,7 @@ index d736dfc1c4714ca059a705f3af0f492e7d9c16d0..389fc3f6b534f30dad2f7cff5086436d
    prepare_dense(args.path, src, plan.order, eff_kv, args.heads, ops, stream);
    run_dense(args.path, src, plan.order, args.rows, args.heads, ops, pick_shape(args.path, args.device), args.out,
 diff --git a/native/src/kernels/linear/blas.cpp b/native/src/kernels/linear/blas.cpp
-index 069cec8096bbcf30edd8f293a704d4c7255b7d04..8d07fc36f0e585049698c5fa9a1f96c21af2997b 100644
+index 68c4de168d1b317d20df5d371e99e4e290b9a17e..d3ba494ec29ac5caf3c0a7434818eefe4872bfd9 100644
 --- a/native/src/kernels/linear/blas.cpp
 +++ b/native/src/kernels/linear/blas.cpp
 @@ -1,4 +1,5 @@
@@ -134,7 +134,7 @@ index 069cec8096bbcf30edd8f293a704d4c7255b7d04..8d07fc36f0e585049698c5fa9a1f96c2
      return h;
    }
  };
-@@ -229,8 +232,10 @@ bool try_dense_gemm(const DenseGemm& g, cudaStream_t stream) {
+@@ -264,8 +267,10 @@ bool try_dense_gemm(const DenseGemm& g, cudaStream_t stream) {
    }
    const cublasLtHandle_t lt = lt_handle(device);
    const std::size_t ws_bytes = g.workspace != nullptr ? g.workspace_bytes : 0;
@@ -146,10 +146,10 @@ index 069cec8096bbcf30edd8f293a704d4c7255b7d04..8d07fc36f0e585049698c5fa9a1f96c2
                      g.beta != 0.f};
  
    thread_local std::unordered_map<AlgoKey, std::unique_ptr<CachedEntry>, AlgoKeyHash> algo_cache;
-@@ -283,6 +288,15 @@ bool try_dense_gemm(const DenseGemm& g, cudaStream_t stream) {
+@@ -318,6 +323,15 @@ bool try_dense_gemm(const DenseGemm& g, cudaStream_t stream) {
      make_layout(&d.y, g.cd_type, g.n, g.m, ldy, g.stride_y);
  
-     created->found = select_algo(lt, sm, g, d, ws_bytes, created->algo);
+     created->found = select_algo(lt, device, sm, g, d, ws_bytes, created->algo);
 +    if(created->found&&sm==110&&thor_algo::enabled()&&g.batches==1&&!g.bias&&g.beta==0.f&&ldy==g.n&&
 +       (g.cd_type==CUDA_R_16BF||g.cd_type==CUDA_R_16F||g.cd_type==CUDA_R_32F)){
 +      const __half ah=__float2half_rn(g.alpha),bh=__float2half_rn(g.beta);
@@ -163,18 +163,18 @@ index 069cec8096bbcf30edd8f293a704d4c7255b7d04..8d07fc36f0e585049698c5fa9a1f96c2
      entry = created.get();
      algo_cache.emplace(key, std::move(created));
 diff --git a/native/src/kernels/linear/int8.cu b/native/src/kernels/linear/int8.cu
-index 179415b92305d1458a77b6a089ac697e6e62704d..d6d25e167eca2da4cc106da55cd4cba6f7698907 100644
+index ac9450f17878078038230080d225d7d74c4f721a..f06ee4fe9bf6003f1d0ea9d945784e4e5657eec9 100644
 --- a/native/src/kernels/linear/int8.cu
 +++ b/native/src/kernels/linear/int8.cu
-@@ -4,6 +4,7 @@
- #include "kernels/common/l2.cuh"
+@@ -5,6 +5,7 @@
  #include "kernels/common/launch.cuh"
+ #include "kernels/common/mma.cuh"
  #include "kernels/linear/blas.h"
 +#include "kernels/linear/tela_thor_algo.hpp"
  #include "kernels/linear/convrot.cuh"
  #include "kernels/linear/input.cuh"
  #include "kernels/linear/int8_sm75.h"
-@@ -18,8 +19,12 @@
+@@ -19,8 +20,12 @@
  #include <cutlass/epilogue/threadblock/fusion/visitors.hpp>
  
  #include <algorithm>
@@ -187,7 +187,7 @@ index 179415b92305d1458a77b6a089ac697e6e62704d..d6d25e167eca2da4cc106da55cd4cba6
  
  namespace tela::linear {
  
-@@ -1687,6 +1692,279 @@ void run_gemm(const typename Adapter::Arguments& args, cudaStream_t stream, cons
+@@ -1905,6 +1910,279 @@ void run_gemm(const typename Adapter::Arguments& args, cudaStream_t stream, cons
    CUDA_CHECK(cudaGetLastError());
  }
  
@@ -467,7 +467,7 @@ index 179415b92305d1458a77b6a089ac697e6e62704d..d6d25e167eca2da4cc106da55cd4cba6
  
  }
  
-@@ -1775,6 +2053,13 @@ void multiply(const Coded& x, const Weight& w, __nv_bfloat16* y, cudaStream_t st
+@@ -1996,6 +2274,13 @@ void multiply(const Coded& x, const Weight& w, __nv_bfloat16* y, cudaStream_t st
      int8_sm75::multiply(x, w, y, stream);
      return;
    }
@@ -478,10 +478,10 @@ index 179415b92305d1458a77b6a089ac697e6e62704d..d6d25e167eca2da4cc106da55cd4cba6
 +        CUDA_CHECK(cudaGetLastError());
 +      }))
 +    return;
-   const bool small_l2 = device_l2_bytes() < (32ull << 20);
-   if (w.rows >= 16384 && (w.rows % 8 == 0) && (w.cols % 16 == 0) &&
-       (reinterpret_cast<std::uintptr_t>(y) % 16 == 0)) {
-@@ -1826,6 +2111,14 @@ void multiply_gate(const Coded& x, const Weight& w, const Gate& gate, cudaStream
+   const bool use_swz4 = (swizzle == Swizzle::s4) ||
+                         (swizzle == Swizzle::auto_select && device_l2_bytes() < (32ull << 20) && x.rows >= 8192);
+   if (w.rows >= 1024 && (w.rows % 256 == 0) && (w.cols % 16 == 0) &&
+@@ -2048,6 +2333,14 @@ void multiply_gate(const Coded& x, const Weight& w, const Gate& gate, cudaStream
      int8_sm75::multiply_gate(x, w, gate, stream);
      return;
    }
@@ -494,9 +494,9 @@ index 179415b92305d1458a77b6a089ac697e6e62704d..d6d25e167eca2da4cc106da55cd4cba6
 +      }))
 +    return;
    if (w.cols % 16 != 0) throw std::invalid_argument("int8 multiply_gate: weight cols must be a multiple of 16");
-   launch_direct_gemm<true>(x, w, nullptr, gate, device_l2_bytes() < (32ull << 20), stream);
+   launch_direct_gemm<true>(x, w, nullptr, gate, device_l2_bytes() < (32ull << 20) && x.rows >= 8192, stream);
  }
-@@ -1841,6 +2134,13 @@ void multiply_swiglu(const Coded& x, const Weight& w, __nv_bfloat16* y, cudaStre
+@@ -2063,6 +2356,13 @@ void multiply_swiglu(const Coded& x, const Weight& w, __nv_bfloat16* y, cudaStre
      return;
    }
    const int m = x.rows, h = w.rows / 2, k = w.cols;
@@ -510,7 +510,7 @@ index 179415b92305d1458a77b6a089ac697e6e62704d..d6d25e167eca2da4cc106da55cd4cba6
    constexpr std::size_t smem_bytes = sizeof(DualSwiGLU::SharedStorage);
    kernels::configure_smem<dual_swiglu_kernel>(int(smem_bytes));
    DualSwiGLU::Swizzle swizzle;
-@@ -1898,6 +2198,22 @@ Coded multiply_swiglu_quantize(const Coded& x, const Weight& w, void* fc2_codes_
+@@ -2146,6 +2446,22 @@ Coded multiply_swiglu_quantize(const Coded& x, const Weight& w, void* fc2_codes_
    return out.view();
  }
  
@@ -534,19 +534,19 @@ index 179415b92305d1458a77b6a089ac697e6e62704d..d6d25e167eca2da4cc106da55cd4cba6
    quantize_to<true>(Weights{w}, static_cast<std::int8_t*>(out.codes), out.scale, out.rows, out.cols, seed.has_value(), seed.value_or(0), stream);
  }
 diff --git a/native/src/kernels/linear/linear.h b/native/src/kernels/linear/linear.h
-index 23a5936cd4629dc70122f70fedead2588c80a721..aeb5772cf4db45d4d822002b88a6ee898657ba6e 100644
+index a77e04d8b0e02401b17a4bf785e7c66c6f91c079..0db3415d360cbb1f4ab39872acd28a3f398e3a7b 100644
 --- a/native/src/kernels/linear/linear.h
 +++ b/native/src/kernels/linear/linear.h
-@@ -154,6 +154,7 @@ void multiply_swiglu(const Coded& x, const Weight& w, __nv_bfloat16* y, cudaStre
- std::size_t swiglu_quant_scratch_bytes(int rows, int h);
+@@ -161,6 +161,7 @@ std::size_t swiglu_quant_scratch_bytes(int rows, int h);
  Coded multiply_swiglu_quantize(const Coded& x, const Weight& w, void* fc2_codes_mem, void* scratch_f32,
-                                cudaStream_t stream, __nv_bfloat16* act_out = nullptr);
+                                cudaStream_t stream, const SwiGLUBranch* branches = nullptr, int branch_count = 0,
+                                __nv_bfloat16* act_out = nullptr);
 +bool try_multiply_swiglu_quantize(const Coded& x, const Weight& w, void* fc2_ws_mem, Coded& out, cudaStream_t stream);
  void quantize_weight(const float* w, std::optional<std::uint64_t> seed, const Weight& out, cudaStream_t stream);
  void quantize_weight_f16(const __half* w, std::optional<std::uint64_t> seed, const Weight& out, cudaStream_t stream);
  void quantize_weight_bf16(const __nv_bfloat16* w, std::optional<std::uint64_t> seed, const Weight& out, cudaStream_t stream);
 diff --git a/native/src/models/h3/options.cpp b/native/src/models/h3/options.cpp
-index 50373e5a405cbcd99a95524b36ad0be90b567584..f9450f27b5326f08d6c560ca7dc91858725dbcc2 100644
+index 1eba4f9eae2646e599381aa1140629865e14032f..9cac542d594771ccf6a23612d74b9ad5dbb09288 100644
 --- a/native/src/models/h3/options.cpp
 +++ b/native/src/models/h3/options.cpp
 @@ -1,3 +1,4 @@
@@ -554,7 +554,7 @@ index 50373e5a405cbcd99a95524b36ad0be90b567584..f9450f27b5326f08d6c560ca7dc91858
  #include "models/h3/options.h"
  
  #include "core/fetch.h"
-@@ -855,11 +856,18 @@ text_encoder::WeightPrecision resolve_text_precision(const Options& options, boo
+@@ -918,11 +919,18 @@ text_encoder::WeightPrecision resolve_text_precision(const Options& options, boo
    return options.text_precision;
  }
  
@@ -575,7 +575,7 @@ index 50373e5a405cbcd99a95524b36ad0be90b567584..f9450f27b5326f08d6c560ca7dc91858
      } else if (text_encoder::is_nvfp4_precision(opts.text_precision)) {
        std::error_code ec;
        if (!fs::is_regular_file(parse::resolve_model(opts.text_encoder, "text_encoders", roots, "text_encoder", false, false),
-@@ -1093,6 +1101,8 @@ gpu::Profile pick_profile(const gpu::Facts& facts, const Options& options) {
+@@ -1235,6 +1243,8 @@ gpu::Profile pick_profile(const gpu::Facts& facts, const Options& options) {
                               std::to_string(facts.cc / 10) + "." + std::to_string(facts.cc % 10) +
                               " (s4x4 MMA removed on sm_90+); use --quant vae-video-dec=int8");
    }
@@ -585,10 +585,10 @@ index 50373e5a405cbcd99a95524b36ad0be90b567584..f9450f27b5326f08d6c560ca7dc91858
    if (!overrides.weights) {
      std::error_code ec;
 diff --git a/native/src/models/h3/options.h b/native/src/models/h3/options.h
-index 9c8686e3a8e59b9cef0d8457e083ac81b0986ad4..c0fde165b83f69f0c0d162b85145b1dcd4dc35d1 100644
+index b958f9b8acb3d2850619c23dea9d5c15e048715c..e96cd4d0b773e4eb98c850bb4c58b7160bf21f04 100644
 --- a/native/src/models/h3/options.h
 +++ b/native/src/models/h3/options.h
-@@ -117,7 +117,8 @@ inline std::filesystem::path find_default_text_encoder(const std::filesystem::pa
+@@ -130,7 +130,8 @@ inline std::filesystem::path find_default_text_encoder(const std::filesystem::pa
  }
  
  text_encoder::WeightPrecision resolve_text_precision(const Options& options, bool has_fp4);
@@ -599,10 +599,10 @@ index 9c8686e3a8e59b9cef0d8457e083ac81b0986ad4..c0fde165b83f69f0c0d162b85145b1dc
  std::filesystem::path find_default_image_vae(std::span<const parse::ModelRoot> roots);
  inline std::filesystem::path find_default_image_vae(const std::filesystem::path& models_dir) {
 diff --git a/native/src/models/h3/pipeline.cpp b/native/src/models/h3/pipeline.cpp
-index 0db5aa13d84beae63139d0dccc74f9eee5f66c55..3100791841a012e5619f71d0a3f9e9b0dd1acd4c 100644
+index eabf40656053e2c41ef721da6bfea01dbf45f5e1..53aa699d2583a45e566a9257a481758d4a99c1dc 100644
 --- a/native/src/models/h3/pipeline.cpp
 +++ b/native/src/models/h3/pipeline.cpp
-@@ -246,6 +246,7 @@ model::Options resolve_options(model::Options options, bool query_gpu = true, bo
+@@ -253,6 +253,7 @@ model::Options resolve_options(model::Options options, bool query_gpu = true, bo
    engine::apply_env_defaults(options);
    const auto roots = parse::model_search_roots(options.has_explicit_models ? options.models : fs::path{});
    const bool has_fp4 = query_gpu ? gpu::has_fp4_device(options.device) : false;
@@ -610,7 +610,7 @@ index 0db5aa13d84beae63139d0dccc74f9eee5f66c55..3100791841a012e5619f71d0a3f9e9b0
    if (options.checkpoint.empty() && !options.pack.is_remake)
      options.checkpoint = model::find_default_checkpoint(roots, has_fp4);
    if (options.checkpoint.empty())
-@@ -253,7 +254,7 @@ model::Options resolve_options(model::Options options, bool query_gpu = true, bo
+@@ -260,7 +261,7 @@ model::Options resolve_options(model::Options options, bool query_gpu = true, bo
                                   ? "remake mode requires an explicit --checkpoint (e.g. viggle_remake_swap_*)"
                                   : "the checkpoint is not set (--checkpoint, or a preset that names it)");
    options.checkpoint = parse::resolve_model(options.checkpoint, "diffusion_models", roots, "checkpoint", true, emit_log);
@@ -620,7 +620,7 @@ index 0db5aa13d84beae63139d0dccc74f9eee5f66c55..3100791841a012e5619f71d0a3f9e9b0
      options.plato_key = parse::resolve_model(options.plato_key, "plato_keys", roots, "plato_key", true, emit_log);
    model::resolve_vae_paths(options, roots, true, emit_log, allow_preview_download);
 diff --git a/native/src/models/qwen3vl/qwen3vl.cpp b/native/src/models/qwen3vl/qwen3vl.cpp
-index 2c4eabdb0cffe01aec9c7950004a4481134fea9b..5b797ab19c7feb5309638372ad13aa1f86a3e12c 100644
+index 7d2f71ab5a237f19a93fcf0dac10d551b37db47e..28a1b76b9e7eeb34feafa69ab29b95a7bc82fdaa 100644
 --- a/native/src/models/qwen3vl/qwen3vl.cpp
 +++ b/native/src/models/qwen3vl/qwen3vl.cpp
 @@ -1,3 +1,4 @@
@@ -628,7 +628,7 @@ index 2c4eabdb0cffe01aec9c7950004a4481134fea9b..5b797ab19c7feb5309638372ad13aa1f
  #include "models/qwen3vl/qwen3vl.h"
  
  #include "core/arena.h"
-@@ -40,7 +41,13 @@
+@@ -41,7 +42,13 @@
  #include <thread>
  #include <vector>
  
@@ -642,7 +642,7 @@ index 2c4eabdb0cffe01aec9c7950004a4481134fea9b..5b797ab19c7feb5309638372ad13aa1f
  
  enum class Nvfp4Mode : std::uint8_t { native, bf16_dequant, emulate };
  
-@@ -114,7 +121,10 @@ struct Encoder {
+@@ -115,7 +122,10 @@ struct Encoder {
          int dev = 0;
          CUDA_CHECK(cudaGetDevice(&dev));
          const gpu::Facts facts = gpu::read(dev);
@@ -654,7 +654,7 @@ index 2c4eabdb0cffe01aec9c7950004a4481134fea9b..5b797ab19c7feb5309638372ad13aa1f
            nvfp4_mode = Nvfp4Mode::bf16_dequant;
            log("[tela:perf]", "event=text_nvfp4_bf16_fallback reason=non_blackwell_sm_" +
                                   std::to_string(facts.cc) + " impact=dequant_nvfp4_to_bf16");
-@@ -148,7 +158,7 @@ namespace {
+@@ -149,7 +159,7 @@ namespace {
  Nvfp4Mode detect_nvfp4_mode() noexcept {
    int dev = 0;
    if (cudaGetDevice(&dev) != cudaSuccess) { cudaGetLastError(); dev = 0; }
@@ -663,7 +663,7 @@ index 2c4eabdb0cffe01aec9c7950004a4481134fea9b..5b797ab19c7feb5309638372ad13aa1f
  }
  
  constexpr std::size_t k_align = 256;
-@@ -515,6 +525,18 @@ linear::Weight dequant_bf16(nn::Ctx& c, const linear::Weight& src, bool scales_p
+@@ -524,6 +534,18 @@ linear::Weight dequant_bf16(nn::Ctx& c, const linear::Weight& src, bool scales_p
  
  void run_nvfp4_gemm(nn::Ctx& c, const linear::Coded& xq, const linear::Weight& w, __nv_bfloat16* y, linear::Path path,
                      bool is_swiglu, bool emulate) {
@@ -683,7 +683,7 @@ index 2c4eabdb0cffe01aec9c7950004a4481134fea9b..5b797ab19c7feb5309638372ad13aa1f
      if (c.is_measuring()) return;
      if (is_swiglu) linear::nvfp4::multiply_swiglu(xq, w, y, c.stream, path);
 diff --git a/native/src/nn/linear.cpp b/native/src/nn/linear.cpp
-index 54aa5b515c162184e9c6afc8ca9786adc501c750..af6e39973a4d991bf36604e5fd51f2aba208718f 100644
+index 8a26bf148aff0e24e4485e0882d57506bb2dd7f0..55b6066ad1bbd2bad7c355cfe0f5b7f87e4e184a 100644
 --- a/native/src/nn/linear.cpp
 +++ b/native/src/nn/linear.cpp
 @@ -4,6 +4,7 @@
@@ -769,7 +769,7 @@ index 54aa5b515c162184e9c6afc8ca9786adc501c750..af6e39973a4d991bf36604e5fd51f2ab
    run_branch(dst, nullptr);
    emit_post(post, post_ctx, post_begin, post_end, global_r0, n, dst, nullptr, plain, in_kind, c.stream);
    if (out_mode == OutMode::add_h) add_inplace(c, h_out.slice(global_r0, n), y_tmp);
-@@ -385,9 +401,10 @@ void Linear::forward_coded(Ctx& c, const CodedTensor& x, Tensor<__nv_bfloat16> y
+@@ -399,9 +415,10 @@ void Linear::forward_coded(Ctx& c, const CodedTensor& x, Tensor<__nv_bfloat16> y
    auto br_ws = has_branch()
                     ? c.alloc_ws(lora::branch_scratch_bytes(branch, x.rows, x.cols, x.plain_kind, false, out_features()))
                     : Workspace{};
@@ -782,10 +782,10 @@ index 54aa5b515c162184e9c6afc8ca9786adc501c750..af6e39973a4d991bf36604e5fd51f2ab
  
  }
 diff --git a/native/src/nn/linear.h b/native/src/nn/linear.h
-index 9302a683f634e91e5eb82243802e302d7c018ba2..1be3470221ff632314df0032f41c3ff4087d27c3 100644
+index e70919fa4afbaa615fe1db6b795a603a22e5d609..80b98f57a4001282fb592b069a95adbe81f27c75 100644
 --- a/native/src/nn/linear.h
 +++ b/native/src/nn/linear.h
-@@ -91,6 +91,9 @@ struct PreparedInput {
+@@ -93,6 +93,9 @@ struct PreparedInput {
    Tensor<const __nv_bfloat16> plain{};
  };
  
@@ -795,7 +795,7 @@ index 9302a683f634e91e5eb82243802e302d7c018ba2..1be3470221ff632314df0032f41c3ff4
  std::size_t coded_bytes_for(linear::Format format, linear::Path path, linear::Input input, int rows,
                              int cols, const linear::Weight& w);
  bool is_fused_int4_qnorm(linear::Format format, linear::Path path, const linear::Weight& w) noexcept;
-@@ -108,7 +111,7 @@ PreparedInput prep_linear_in(const Linear& lin, Ctx& c, NormMode norm_mode,
+@@ -110,7 +113,7 @@ PreparedInput prep_linear_in(const Linear& lin, Ctx& c, NormMode norm_mode,
                               int local, int global_r0, int n, bool fuse_qnorm,
                               Tensor<__nv_bfloat16> norm_tmp, Workspace ws, int tap_slot);
  void finish_linear_out(const Linear& lin, Ctx& c, OutMode out_mode, const linear::Coded& coded,
@@ -805,10 +805,10 @@ index 9302a683f634e91e5eb82243802e302d7c018ba2..1be3470221ff632314df0032f41c3ff4
                         const Gate* gate_out, Tensor<__nv_bfloat16> y_tmp, bool fuse_gate,
                         PostChunkFn post, void* post_ctx, int post_begin, int post_end, int local,
 diff --git a/native/src/nn/mlp.cpp b/native/src/nn/mlp.cpp
-index 1f948ad305a76690e00c839c79a291b1ac2e4e82..1be6855c42a2f2bdecf49298e4120855f29ad430 100644
+index efaabe019959996167281a2ae1ff9d372b59a640..e1248ee5a3f2f1f88fb97e8230c8d6261866a312 100644
 --- a/native/src/nn/mlp.cpp
 +++ b/native/src/nn/mlp.cpp
-@@ -172,6 +172,8 @@ void run_mlp(const Mlp& mlp, Ctx& c, detail::NormMode norm_mode, const RmsNorm<_
+@@ -191,6 +191,8 @@ void run_mlp(const Mlp& mlp, Ctx& c, detail::NormMode norm_mode, const RmsNorm<_
              ? c.alloc_ws(lora::branch_scratch_bytes(fc2.branch, n, fc2.in_features(), fc2_in_kind, fuse_fc2_gate,
                                                      fc2.out_features()))
              : Workspace{};
@@ -817,21 +817,25 @@ index 1f948ad305a76690e00c839c79a291b1ac2e4e82..1be6855c42a2f2bdecf49298e4120855
      if (c.is_measuring()) continue;
  
      const auto fc1_in = detail::prep_linear_in(fc1, c, norm_mode, rms, ada, x_in, h_mut, local,
-@@ -188,8 +190,10 @@ void run_mlp(const Mlp& mlp, Ctx& c, detail::NormMode norm_mode, const RmsNorm<_
+@@ -207,8 +209,12 @@ void run_mlp(const Mlp& mlp, Ctx& c, detail::NormMode norm_mode, const RmsNorm<_
                             : 0;
        __nv_bfloat16* sq_act_out = sq_emit_act ? act_buf.data : nullptr;
        if (sq_int8) {
-+        if (sq_act_out || !linear::int8::try_multiply_swiglu_quantize(fc1_in.coded, fc1.w, fc2_ws.data, fc2_in, c.stream)) {
-         fc2_in = linear::int8::multiply_swiglu_quantize(fc1_in.coded, fc1.w, fc2_ws.data, sq_f32_ws.data, c.stream,
-                                                         sq_act_out);
+-        fc2_in = linear::int8::multiply_swiglu_quantize(fc1_in.coded, fc1.w, fc2_ws.data, sq_f32_ws.data, c.stream,
+-                                                        sq_branches, n_br, sq_act_out);
++        // The Thor epilogue cannot emit activations or apply branch LoRAs.
++        if (n_br != 0 || sq_act_out ||
++            !linear::int8::try_multiply_swiglu_quantize(fc1_in.coded, fc1.w, fc2_ws.data, fc2_in, c.stream)) {
++          fc2_in = linear::int8::multiply_swiglu_quantize(fc1_in.coded, fc1.w, fc2_ws.data, sq_f32_ws.data, c.stream,
++                                                         sq_branches, n_br, sq_act_out);
 +        }
        } else {
          fc2_in = (fc1.path == linear::Path::w4a8)
                       ? linear::w4a8::multiply_swiglu_quantize(fc1_in.coded, fc1.w, fc2.w, fc2_ws.data, sq_f32_ws.data,
-@@ -213,9 +217,9 @@ void run_mlp(const Mlp& mlp, Ctx& c, detail::NormMode norm_mode, const RmsNorm<_
-         linear::SwiGLUBranch br[k_max_fused_branches]{};
+@@ -232,9 +238,9 @@ void run_mlp(const Mlp& mlp, Ctx& c, detail::NormMode norm_mode, const RmsNorm<_
+         linear::SwiGLUBranch br[linear::k_max_swiglu_branches]{};
          const int n_br = lora::branch_down(fc1.branch, fc1_in.plain.data, n, in_cols, fc1_br_ws.data, br,
-                                            k_max_fused_branches, c.stream);
+                                            linear::k_max_swiglu_branches, c.stream);
 -        linear::nvfp4::multiply_swiglu(fc1_in.coded, fc1.w, act_buf.data, c.stream, fc1.path, br, n_br);
 +        detail::projection(fc1,fc1_in.coded,act_buf.data,{},thor1_ws,c.stream,2,br,n_br);
        } else {
@@ -840,7 +844,7 @@ index 1f948ad305a76690e00c839c79a291b1ac2e4e82..1be6855c42a2f2bdecf49298e4120855
        }
        if (c.tap.active()) c.tap.emit(hooks.tap_fc1_slot + 1, act_buf, chunk_r0, c.stream);
        fc2_in = linear::quantize(fc2.format, fc2.path, linear::Input::plain, act_buf.data, n,
-@@ -229,7 +233,7 @@ void run_mlp(const Mlp& mlp, Ctx& c, detail::NormMode norm_mode, const RmsNorm<_
+@@ -248,7 +254,7 @@ void run_mlp(const Mlp& mlp, Ctx& c, detail::NormMode norm_mode, const RmsNorm<_
                                                                              : k_off_post_input;
          perf::state().record_fusion("swiglu_quant", false, sq_reason);
        }
@@ -849,7 +853,7 @@ index 1f948ad305a76690e00c839c79a291b1ac2e4e82..1be6855c42a2f2bdecf49298e4120855
        const bool branch_act = need_sw_strip && !chunk_post_fc1 && fc1.has_branch() &&
                                lora::try_branch_swiglu(fc1.branch, fc1_in.plain.data, n, in_cols, fc1_out.data,
                                                        act_buf.data, fc1_br_ws.data, c.stream, fc1.out_features());
-@@ -256,7 +260,7 @@ void run_mlp(const Mlp& mlp, Ctx& c, detail::NormMode norm_mode, const RmsNorm<_
+@@ -275,7 +281,7 @@ void run_mlp(const Mlp& mlp, Ctx& c, detail::NormMode norm_mode, const RmsNorm<_
                                  fc2.in_features(), fc2_ws.data, c.stream, &fc2.w);
      }
  
@@ -858,3 +862,126 @@ index 1f948ad305a76690e00c839c79a291b1ac2e4e82..1be6855c42a2f2bdecf49298e4120855
                                h_mut, gate_out, fc2_y_tmp, fuse_fc2_gate,
                                chunk_post_fc2 ? hooks.post_fc2 : nullptr, hooks.post_ctx,
                                hooks.post_begin, hooks.post_end, local, chunk_r0, n);
+diff --git a/native/src/core/capacity.cpp b/native/src/core/capacity.cpp
+--- a/native/src/core/capacity.cpp
++++ b/native/src/core/capacity.cpp
+@@ -12,6 +12,8 @@
+ #include <algorithm>
+ #include <array>
+ #include <cstdio>
++#include <cstdlib>
++#include <fstream>
+ #include <cstring>
+ #include <format>
+ #include <limits>
+@@ -143,11 +145,52 @@
+   constexpr auto k_cap = static_cast<std::uintmax_t>(std::numeric_limits<std::size_t>::max() / 2);
+   return ec ? static_cast<std::size_t>(k_cap) : static_cast<std::size_t>(std::min(sp.available, k_cap));
+ }
++
++// A managed DRIVE guest may expose CUDA's pre-reserved hugetlb pool as
++// integrated. Only the device admission ledger has a separate capacity.
++// Host RAM, commit, cgroup, pin, disk and device/process limits remain active.
++static bool detect_thor_dedicated_pool(int device) {
++#if defined(H3_THOR_SM110A_BUILD) && defined(__aarch64__) && defined(__linux__)
++  const char* enable = std::getenv("TELA_THOR_RESERVED_POOL");
++  if (!enable || std::strcmp(enable, "1") != 0 || device != 0) return false;
++  cudaDeviceProp p{};
++  CUDA_CHECK(cudaGetDeviceProperties(&p, device));
++  if (!p.integrated || p.major != 11 || p.minor != 0) return false;
++  std::ifstream input("/proc/meminfo");
++  std::string line;
++  unsigned long long total = 0, page_kib = 0, reserved_kib = 0, ram_kib = 0;
++  while (std::getline(input, line)) {
++    const char* s = line.c_str();
++    if (std::sscanf(s, "HugePages_Total: %llu", &total) == 1) continue;
++    if (std::sscanf(s, "Hugepagesize: %llu kB", &page_kib) == 1) continue;
++    if (std::sscanf(s, "Hugetlb: %llu kB", &reserved_kib) == 1) continue;
++    (void)std::sscanf(s, "MemTotal: %llu kB", &ram_kib);
++  }
++  if (!total || page_kib != 2048 || total > (1ULL << 30) ||
++      total * page_kib != reserved_kib || reserved_kib >= ram_kib ||
++      p.totalGlobalMem != reserved_kib * 1024ULL)
++    throw std::runtime_error("Thor: reserved pool topology mismatch");
++  std::fprintf(stderr, "[thor-pool] dedicated GPU ledger %llu KiB\n", reserved_kib);
++  return true;
++#else
++  (void)device;
++  return false;
++#endif
++}
++
++// Re-sampling the process account must use the same GPU topology as
++// discovery. A cgroup's RAM ceiling applies only to host allocations.
++static bool thor_dedicated_pool(int device) {
++  if (device != 0) return false;
++  static const bool dedicated = detect_thor_dedicated_pool(0);
++  return dedicated;
++}
++
+ std::vector<Limit> discover_resource(Resource r) {
+   if (r.kind != ResourceKind::device && r.kind != ResourceKind::process) throw std::invalid_argument("missing memory resource");
+   int integrated = 0;
+   CUDA_CHECK(cudaDeviceGetAttribute(&integrated, cudaDevAttrIntegrated, r.id));
+-  const bool is_uma = integrated != 0;
++  const bool is_uma = integrated != 0 && !thor_dedicated_pool(r.id);
+   const Reading dev = sample_device(r.id, 0, is_uma);
+   return {{{ResourceKind::device, r.id},
+            Account{.free_bytes = dev.free_bytes, .cap_bytes = dev.cap_bytes, .observed_used_bytes = dev.used_bytes},
+@@ -238,7 +281,7 @@
+     return sample_device(lim.resource.id, lim.account.owned_bytes, lim.is_unified_memory);
+   }
+   if (lim.resource.kind == ResourceKind::process) {
+-    const Reading dev = sample_device(lim.resource.id, lim.account.owned_bytes, is_unified_memory(lim.resource.id));
++    const Reading dev = sample_device(lim.resource.id, lim.account.owned_bytes, is_unified_memory(lim.resource.id) && !thor_dedicated_pool(lim.resource.id));
+     return Reading{.free_bytes = dev.free_bytes, .used_bytes = dev.used_bytes};
+   }
+   return observe_host(lim, os::host_capacity());
+diff --git a/native/src/core/heap.cpp b/native/src/core/heap.cpp
+--- a/native/src/core/heap.cpp
++++ b/native/src/core/heap.cpp
+@@ -4,6 +4,7 @@
+ 
+ #include <algorithm>
+ #include <chrono>
++#include <cstdio>
+ #include <cstring>
+ #include <new>
+ #include <stdexcept>
+@@ -169,7 +170,8 @@
+   admission::Ledger::Grant grant;
+   for (int attempt = 0;; ++attempt) {
+     try { grant = cuda::reserve_device_vram(device_, size); break; }
+-    catch (const admission::Exhausted&) {
++    catch (const admission::Exhausted& e) {
++      std::fprintf(stderr, "[thor-pool] ledger %s request=%zu\n", e.what(), size);
+       if (attempt > 0 || !is_wddm_ || !unmapped_since_grow_) throw std::runtime_error(oom_message(device_, "Heap: physical allocation"));
+       unmapped_since_grow_ = false;
+       std::this_thread::sleep_for(std::chrono::milliseconds(k_wddm_unmap_settle_ms));
+@@ -185,6 +187,7 @@
+           std::this_thread::sleep_for(std::chrono::milliseconds(k_wddm_unmap_settle_ms));
+           rc = cu.mem_create(&handle, size, &prop, 0);
+         }
++        if (rc != CUDA_SUCCESS) std::fprintf(stderr, "[thor-pool] driver=%d request=%zu\n", int(rc), size);
+         check_driver(rc, "physical allocation", device_);
+         check_driver(cu.mem_map(CUdeviceptr(address), size, 0, handle, 0), "map", device_);
+       },
+diff --git a/native/src/models/h3/codecs.cpp b/native/src/models/h3/codecs.cpp
+--- a/native/src/models/h3/codecs.cpp
++++ b/native/src/models/h3/codecs.cpp
+@@ -1580,6 +1580,15 @@
+     if (decode_audio) {
+       impl_->decode_audio_to(out, result.audio, request.audio_t, request.audio_scale, arena, stream);
+       gpu::sync_download(stream);
++#if defined(H3_THOR_SM110A_BUILD) && defined(__aarch64__) && defined(__linux__)
++      // [thor-pool] The PCM owns its samples after the download fence.
++      // Single-use renders need no audio decoder while streaming video.
++      if (impl_->is_oneshot.load(std::memory_order_acquire) &&
++          os::env_var("TELA_THOR_RESERVED_POOL") == "1") {
++        std::lock_guard<std::mutex> lock(impl_->state_mu);
++        impl_->audio_dec.reset();
++      }
++#endif
+       if (is_partial_audio_lock(audio_mode, audio_window))
+         splice_audio_window(out.audio, out.audio_rate,
+                             forced_audio_source(in, g.audio_mode, g.is_guide0_prompt_only(), audio_window),
