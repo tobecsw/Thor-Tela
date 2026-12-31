@@ -1,6 +1,6 @@
 # Thor-Tela
 
-**最新源码 / Latest source (2026-12-31): Tela 0.6.3 · SM110a · 弹性双常驻 / elastic dual residency.** 本机实测 768×448/124f/8步热成片 **54.247 s**，文本编码 **0.51 s**，连续1024²生图 **13.548 s**。主DiT与文本各50层在45GiB池中复用。 [完整性能基线 / Benchmark](BENCHMARK.md) · [外置源码、复现与配置 / Elastic patch](ELASTIC-RESIDENCY.md).
+**最新源码 / Latest source (2026-12-31): Tela 0.6.3 · SM110a · 弹性双常驻 / elastic dual residency.** 本机实测 768×448/124f/8步热成片 **54.247 s**，文本编码 **0.51 s**，连续1024²/2步生图 **13.548 s**。主DiT与文本各50层在45GiB池中复用。 [完整性能基线 / Benchmark](BENCHMARK.md) · [外置源码、复现与配置 / Elastic patch](ELASTIC-RESIDENCY.md).
 
 **公开历史发行 / Published installable tags:** [R5 launcher source](https://github.com/tobecsw/Thor-Tela/releases/tag/adapter-v0.6.2-r5) · [signed Tela 0.6.2 R4](https://github.com/tobecsw/Thor-Tela/releases/tag/v0.6.2-r4). 最新0.6.3弹性适配以可重放源码提供，本机独立签名资格已验。
 
