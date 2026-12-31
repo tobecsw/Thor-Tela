@@ -17,10 +17,36 @@
 | Elastic option, 2048 MiB ceiling warm | 45 GiB / 40 GiB | 6.29 / — / — | 60.243 | — |
 | Elastic option, 16384 MiB ceiling, cold | 45 GiB / 40 GiB | — | 76.366 | — |
 | **Elastic option, 16384 MiB ceiling, warm** | **45 GiB / 40 GiB** | **0.51 / 43.21 / 10.04** | **54.247** | — / 3909¹ |
+| Official NVFP4 AWQ, first NFS pack + cold fill | 45 GiB / 40 GiB | 276.27 / 45.42 / 10.21 | 347.716 | — / — |
+| **Official NVFP4 AWQ, warm (same process, fresh prompt)** | **45 GiB / 40 GiB** | **0.81 / 43.19 / 10.03** | **55.270** | 77.750 / 3820² |
+
+² Minimum/maximum across the two official AWQ runs; see the full qualification below.
 
 ¹ Minimum across the high-ceiling validation sequence. The third consecutive 124-frame attempt stopped on the original 80 °C application thermal guard (80.343 °C); no output was claimed. Full pool released and Media recovered. Peak pool of completed high-ceiling work: 35.70 GiB. A separate two-reference 480×832/56f render completed in 65.348 s, max temperature 70.937 °C, pool 35.70 GiB, min host RAM 3589 MiB.
 
 **7.037 s faster** than the preceding warm local baseline (11.5%); text encoding is **14.2× faster**, with all 50 text layers and all 50 DiT layers resident under the unchanged physical pool. The next target is 2.087 s away. The public reference reports INT8 text and BF16 attention; local uses NVFP4 text and FP8 attention request settings, with actual dispatch dependent on the native kernels. Pool size, precision, cooling and output-stage timing differ. Output-quality equivalence is not assumed.
+
+
+## Official NVFP4 AWQ / 官方 AWQ 实机验收
+
+Official Comfy-Org text encoder, [source artifact](https://huggingface.co/Comfy-Org/MiniMax-H3/blob/692fad86c2884d799044955bfdcd9a5bdccd98a9/text_encoders/qwen3vl_32b_minimax_h3_nvfp4_awq.safetensors) · [download](https://huggingface.co/Comfy-Org/MiniMax-H3/resolve/692fad86c2884d799044955bfdcd9a5bdccd98a9/text_encoders/qwen3vl_32b_minimax_h3_nvfp4_awq.safetensors) · [ModelScope publisher repository](https://modelscope.cn/models/Comfy-Org/MiniMax-H3). Verified reference: 15,687,142,551 bytes, SHA256 `35a88d51044231fe332301d7a62aa81e3f2cba62febeb446e2c1e3e0ef76f2c6`.
+
+Same qualified native Tela 0.6.3 SM110a engine and baseline geometry: 768×448, 124 frames, 24 fps, 8-step Euler / CFG 1 / Turbo LoRA 1.0, no references, INT8 DiT/video VAE, FP8 attention request, stereo AAC 32 kHz. Official AWQ native layout `comfy_awq`, `pre_scale=yes` (100 actual o/down pre-scale tensors). Source weight read-only over a temporary restricted NFSv4.1 mount; independent writable native packed cache. This is an isolated qualification, not a permanent storage-service configuration or a change to existing production model selection.
+
+| Stage / 阶段 | First (cold + pack) | Warm, fresh prompt |
+|---|---:|---:|
+| Native pack/open / 权重打包读取 | 204.10 s | 0.02 s (cache hit) |
+| Text phase (includes cold prepare and fill) / 文本阶段 | 276.27 s | **0.81 s** |
+| DiT | 45.42 s | 43.19 s |
+| VAE | 10.21 s | 10.03 s |
+| Native core / 原生核心 | 332.18 s | 54.22 s |
+| End-to-end / 成片 | 347.716 s | **55.270 s** |
+| Text resident / cold layers | 50 / 50 | 50 / 0 |
+| Main DiT residency | 50/50, 0 streamed | 50/50, 0 streamed |
+
+Actual text cache 13,717,888,000 B, physical pool peak 35.70 GiB, same process across two new prompts. Both outputs passed full independent decode, H.264 yuv420p, 768×448/124 frames/24 fps with AAC 32 kHz stereo. 398 guard samples: min ordinary RAM 3820 MiB, peak TJ 77.750 °C, GPU 77.625 °C, no swap or reserved-page leak, original disk floors retained. Direct drain 0.65 s; all 23040 pages returned, normal Media restored. The first pack's NFS server-byte counters were about 14.93 GB read from the official weight and 14.91 GB written to the derived cache, followed by about 13.72 GB read for first GPU text-layer fill. Observations taken during warm processing and at completion showed no additional NFS server-byte transfer. The preparation time belongs to cold setup, not to warm generation.
+
+Official AWQ's warm 55.270 s is 1.023 s longer than the earlier local compatible NVFP4 baseline of 54.247 s (different text weights and storage path), while still 9.81% faster than the preceding R6 warm baseline of 61.284 s. The public reference target remains 52.16 s. No quality equivalence is inferred from timing alone.
 
 ## Continuous still generation / 连续生图
 

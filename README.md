@@ -4,10 +4,14 @@
 
 **公开历史发行 / Published installable tags:** [R5 launcher source](https://github.com/tobecsw/Thor-Tela/releases/tag/adapter-v0.6.2-r5) · [signed Tela 0.6.2 R4](https://github.com/tobecsw/Thor-Tela/releases/tag/v0.6.2-r4). 最新0.6.3弹性适配以可重放源码提供，本机独立签名资格已验。
 
+
+**官方 AWQ 新里程碑 / Official NVFP4 AWQ verified (2026-12-31):** 原生55.270秒热成片（768×448/124f/8步/立体声），主DiT与文本各50层常驻。/ 55.270 s warm video, full dual 50-layer residency. [性能基线 / Benchmark](https://github.com/tobecsw/Thor-Tela/blob/main/BENCHMARK.md#official-nvfp4-awq--%E5%AE%98%E6%96%B9-awq-%E5%AE%9E%E6%9C%BA%E9%AA%8C%E6%94%B6) · [官方下载 / Model sources](https://github.com/tobecsw/Thor-Foundation/blob/main/GETTING-STARTED.md#%E6%8E%A8%E8%8D%90%E6%9D%83%E9%87%8D--recommended-model-assets).
+
 ## 版本演进 / Version evolution
 
 | 日期 / Date | 版本 / Version or source | 主要进展 / Highlights |
 |---|---|---|
+| 2026-12-31 | [官方AWQ验收 / Official AWQ](https://github.com/tobecsw/Thor-Tela/blob/main/BENCHMARK.md#official-nvfp4-awq--%E5%AE%98%E6%96%B9-awq-%E5%AE%9E%E6%9C%BA%E9%AA%8C%E6%94%B6) | 官方权重真实生成 / Official weight generation · 55.270 s warm |
 | 2026-12-31 | [Latest 0.6.3 source](ELASTIC-RESIDENCY.md) | 双50层弹性常驻，连续视频与生图 / Dual residency, sequential video and stills · [本次实测 / Measured performance](BENCHMARK.md) |
 | 2026-12-31 | [Native residency](https://github.com/tobecsw/Thor-Tela/commit/45e21283132d7a6cbcca335c1341ebd1b967e25d) | Serve常驻、全规格主机预算 / Managed Serve and all-size host budgeting · [历史专项实测 / Measured profiles](BENCHMARK.md#historical-profiles--历史专项实测) |
 | 2026-12-30 | [R5 launcher](https://github.com/tobecsw/Thor-Tela/releases/tag/adapter-v0.6.2-r5) | 视频主机预算与spill保留 / Host budgeting and spill reserve |
