@@ -17,7 +17,7 @@ Environment=TELA_THOR_ELASTIC_TEXT_CACHE_MIB=2048
 
 The strict integer ceiling is 1–16384 MiB. It is an upper limit, not a reservation; 2048 MiB is the conservative tested starting point (7 layers), and 16384 MiB was explicitly enabled on the tested 45 GiB THOR-U (50 layers, 12.77 GiB actual cache). The cache grows only with original native/physical guard checks; available capacity and actual phase demands determine retained layers. Keep the original resources and safety configuration; do not enlarge the physical pool or alter hardware protection for this feature. Remove the opt-in (or roll back the previously qualified signed pair) to disable; drain and prove full native release before changing the service.
 
-Source-only adaptation, not a public signed engine package. See [benchmark](BENCHMARK.md) for completed video and still results, genuine thermal stop, and validation scope.
+[Signed prebuilt Tela 0.6.3 R6](https://github.com/tobecsw/Thor-Tela/releases/tag/v0.6.3-r6) is available alongside this reproducible external source path. See [benchmark](BENCHMARK.md) for completed video and still results, genuine thermal stop, and validation scope.
 
 ## Credit / 致谢
 

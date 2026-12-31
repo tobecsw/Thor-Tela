@@ -1,5 +1,10 @@
 # Thor-Tela v0.1.0
 
+## 2026-12-31 ? Signed 0.6.3 R6
+
+[Release](https://github.com/tobecsw/Thor-Tela/releases/tag/v0.6.3-r6) ? [Download](https://github.com/tobecsw/Thor-Tela/releases/download/v0.6.3-r6/Thor-Tela-v0.6.3-linux-aarch64-sm110a.tar.gz) ? [Setup](https://github.com/tobecsw/Thor-Foundation/blob/main/GETTING-STARTED.md) ? [Performance](https://github.com/tobecsw/Thor-Tela/blob/main/BENCHMARK.md). SHA256: `c404e19c54a514fa9bf15f107b1a78434c494006db3f442889fe21fceb070181`. The verified R4 pair remains the rollback path.
+
+
 **极简维护 · 能力解锁 · 性能调优**
 **Minimal Maintenance · Capability Unlocking · Performance Tuning**
 
@@ -52,4 +57,4 @@ Prior local combined synthetic 928×544, 124f, Step600 8-step A/V finished 104.4
 
 ## Guarded native Serve source adapter
 
-See [native Serve residency interface](runtime/serve-residency-policy.md) and the [matching Thor Studio external source](https://github.com/tobecsw/Thor-Studio/tree/4fb84bd7dc185010b88d537c962d89009da5b5a6/studio/native-residency). The verified local Tela 0.6.3 native binary remains separately qualified; this update does not publish an engine binary or enroll older releases.
+See [native Serve residency interface](runtime/serve-residency-policy.md) and the [matching Thor Studio external source](https://github.com/tobecsw/Thor-Studio/tree/4fb84bd7dc185010b88d537c962d89009da5b5a6/studio/native-residency). The later [signed Tela 0.6.3 R6 release](https://github.com/tobecsw/Thor-Tela/releases/tag/v0.6.3-r6) provides the exact prebuilt native engine and paired source.

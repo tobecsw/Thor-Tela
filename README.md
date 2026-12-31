@@ -1,8 +1,11 @@
 # Thor-Tela
 
+**[下载正式发行 / Download Tela 0.6.3 R6](https://github.com/tobecsw/Thor-Tela/releases/tag/v0.6.3-r6)** ? [ARM64 SM110a package](https://github.com/tobecsw/Thor-Tela/releases/download/v0.6.3-r6/Thor-Tela-v0.6.3-linux-aarch64-sm110a.tar.gz) ? [安装指南 / Setup](https://github.com/tobecsw/Thor-Foundation/blob/main/GETTING-STARTED.md) ? [源码构建 / Source build](https://github.com/tobecsw/Thor-Tela/blob/main/ELASTIC-RESIDENCY.md).
+
+
 **最新源码 / Latest source (2026-12-31): Tela 0.6.3 · SM110a · 弹性双常驻 / elastic dual residency.** 本机实测 768×448/124f/8步热成片 **54.247 s**，文本编码 **0.51 s**，连续1024²/2步生图 **13.548 s**。主DiT与文本各50层在45GiB池中复用。 [完整性能基线 / Benchmark](BENCHMARK.md) · [外置源码、复现与配置 / Elastic patch](ELASTIC-RESIDENCY.md).
 
-**公开历史发行 / Published installable tags:** [R5 launcher source](https://github.com/tobecsw/Thor-Tela/releases/tag/adapter-v0.6.2-r5) · [signed Tela 0.6.2 R4](https://github.com/tobecsw/Thor-Tela/releases/tag/v0.6.2-r4). 最新0.6.3弹性适配以可重放源码提供，本机独立签名资格已验。
+**Published installable releases:** [Tela 0.6.3 R6](https://github.com/tobecsw/Thor-Tela/releases/tag/v0.6.3-r6) ? [R4 rollback](https://github.com/tobecsw/Thor-Tela/releases/tag/v0.6.2-r4) ? [paired Studio source](https://github.com/tobecsw/Thor-Studio/tree/70a803d4658724a6fcd812c9565befde98189a31).
 
 
 **官方 AWQ 新里程碑 / Official NVFP4 AWQ verified (2026-12-31):** 原生55.270秒热成片（768×448/124f/8步/立体声），主DiT与文本各50层常驻。/ 55.270 s warm video, full dual 50-layer residency. [性能基线 / Benchmark](https://github.com/tobecsw/Thor-Tela/blob/main/BENCHMARK.md#official-nvfp4-awq--%E5%AE%98%E6%96%B9-awq-%E5%AE%9E%E6%9C%BA%E9%AA%8C%E6%94%B6) · [官方下载 / Model sources](https://github.com/tobecsw/Thor-Foundation/blob/main/GETTING-STARTED.md#%E6%8E%A8%E8%8D%90%E6%9D%83%E9%87%8D--recommended-model-assets).
@@ -11,6 +14,7 @@
 
 | 日期 / Date | 版本 / Version or source | 主要进展 / Highlights |
 |---|---|---|
+| 2026-12-31 | [Tela 0.6.3 R6 signed release](https://github.com/tobecsw/Thor-Tela/releases/tag/v0.6.3-r6) | 正式签名发行、预编译 SM110a、配套更新与回退 / Signed prebuilt engine and paired update/rollback |
 | 2026-12-31 | [官方AWQ验收 / Official AWQ](https://github.com/tobecsw/Thor-Tela/blob/main/BENCHMARK.md#official-nvfp4-awq--%E5%AE%98%E6%96%B9-awq-%E5%AE%9E%E6%9C%BA%E9%AA%8C%E6%94%B6) | 官方权重真实生成 / Official weight generation · 55.270 s warm |
 | 2026-12-31 | [Latest 0.6.3 source](ELASTIC-RESIDENCY.md) | 双50层弹性常驻，连续视频与生图 / Dual residency, sequential video and stills · [本次实测 / Measured performance](BENCHMARK.md) |
 | 2026-12-31 | [Native residency](https://github.com/tobecsw/Thor-Tela/commit/45e21283132d7a6cbcca335c1341ebd1b967e25d) | Serve常驻、全规格主机预算 / Managed Serve and all-size host budgeting · [历史专项实测 / Measured profiles](BENCHMARK.md#historical-profiles--历史专项实测) |
@@ -85,4 +89,4 @@ Retain [Tela BSL 1.1](tela/LICENSE) and [Pico MIT](licenses/pico-MIT.txt) notice
 
 ## Guarded native Serve source adapter
 
-See [native Serve residency interface](runtime/serve-residency-policy.md) and the [matching Thor Studio external source](https://github.com/tobecsw/Thor-Studio/tree/4fb84bd7dc185010b88d537c962d89009da5b5a6/studio/native-residency). The verified local Tela 0.6.3 native binary remains separately qualified; this update does not publish an engine binary or enroll older releases.
+See [native Serve residency interface](runtime/serve-residency-policy.md) and the [matching Thor Studio external source](https://github.com/tobecsw/Thor-Studio/tree/4fb84bd7dc185010b88d537c962d89009da5b5a6/studio/native-residency). The historical source adapter is now paired with the [signed Tela 0.6.3 R6 package](https://github.com/tobecsw/Thor-Tela/releases/tag/v0.6.3-r6). Earlier signed releases remain available for rollback.
