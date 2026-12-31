@@ -64,6 +64,17 @@ Official AWQ's warm 55.270 s is 1.023 s longer than the earlier local compatible
 
 Official [cuDNN 9.29 release notes](https://docs.nvidia.com/deeplearning/cudnn/backend/v9.29.0/release-notes.html) and [support matrix](https://docs.nvidia.com/deeplearning/cudnn/backend/v9.29.0/reference/support-matrix.html). The generic matrix does not list CC 11.0; this is a measured local runtime option, not an assertion of vendor-wide automotive support. The official package and exact SHA are in [Foundation setup](https://github.com/tobecsw/Thor-Foundation/blob/main/GETTING-STARTED.md#optional-cudnn-929-runtime--可选-cudnn-929-运行库). Keep vendor libraries separately installed, do not mix component versions, and validate actual loaded libraries, same-profile output, resources, and an idle rollback. The public signed engine/package remains unchanged.
 
+## cuDNN 9.28.1 comparison / cuDNN 9.28.1 对照
+
+2026-12-31 · An additional official ARM64 runtime (9.28.1.4) was qualified in an isolated DATA directory with all ten components matching, actual SM110 cubins present and native doctor passing. Same signed Tela 0.6.3 engine, compatible local NVFP4 text profile (not official AWQ), identical 768×448/124f/8-step/audio prompts and seeds as the published 9.29 comparison, 45 GiB physical / 40 GiB logical, ALGO off. Runtime application guard 85 °C, entry/cache growth 75 °C; the original hardware protection was unchanged.
+
+| Candidate | TE / DiT / VAE (s) | Core (s) | Verified wall (s) | Peak °C / min RAM MiB |
+|---|---:|---:|---:|---:|
+| 9.28.1 cold | 7.61 / 42.59 / 10.24 | 60.67 | 74.359 | 74.718 / 3949 |
+| **9.28.1 warm, new prompt** | **0.53 / 41.91 / 10.03** | **52.65** | **53.596** | **76.906 / 3924** |
+
+Both same-seed MP4 SHA and full decoded RGB/PCM were identical to the corresponding 9.29 outputs. Six actual native cuDNN component mappings were all 9.28.1, both DiT/text 50-layer resident, zero streamed blocks, 35.70 GiB peak, and all 23040 pages returned. The warm trial followed 78.291 s cooling to ≤45 °C sustained for 15 samples (entry maximum 44.562 °C); this is reported separately from generation time. The corresponding 9.29 warm wall is 53.600 s: **0.004 s difference is not evidence of a material improvement**. Cold 9.28.1 74.359 s lies between the 9.29 isolated and selected-loader observations. The selected production runtime remains 9.29, the signed engine remains unchanged, and 9.20 is retained as the reference rollback. No vendor files are redistributed, no new release is implied.
+
 <a id="official-awq-cudnn-929"></a>
 ## Official AWQ + cuDNN 9.29 / 官方 AWQ + cuDNN 9.29
 
