@@ -118,11 +118,11 @@ def run():
   if expected<1:raise ValueError('Invalid frame count')
   setflag(cmd,'--preload-codecs','off')
   # Only this manually selected, verified build supports the DRIVE-specific ledger.
-  if engine.stat().st_size in (47859552,47792608):
+  if engine.stat().st_size in (47859552,47792608,47986712):
    with engine.open('rb') as exe:
     engine_sha=hashlib.file_digest(exe,'sha256').hexdigest()
-    if engine_sha in ('4937d5f4a5479d4ef43707c2ceee3558f3e4e6c849f8b6e56d43d404f1fd1f9d','de8b823dc72316800ad51cecc6d2964ca9eb0a4ee54c14728204a5a622819f6f'):
-     verified_r4=engine_sha=='de8b823dc72316800ad51cecc6d2964ca9eb0a4ee54c14728204a5a622819f6f'
+    if engine_sha in ('4937d5f4a5479d4ef43707c2ceee3558f3e4e6c849f8b6e56d43d404f1fd1f9d','de8b823dc72316800ad51cecc6d2964ca9eb0a4ee54c14728204a5a622819f6f','4d865e84eadb85fea7517b60aafc8d021d568cdec149d0f6af80ba7e0d8c7818'):
+     verified_r4=engine_sha in ('de8b823dc72316800ad51cecc6d2964ca9eb0a4ee54c14728204a5a622819f6f','4d865e84eadb85fea7517b60aafc8d021d568cdec149d0f6af80ba7e0d8c7818')
      info=mem()
      reserved=info['HugePages_Total']*info['Hugepagesize']
      if reserved!=info['Hugetlb'] or not 0<reserved<info['MemTotal']:
