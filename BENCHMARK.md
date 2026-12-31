@@ -64,6 +64,25 @@ Official AWQ's warm 55.270 s is 1.023 s longer than the earlier local compatible
 
 Official [cuDNN 9.29 release notes](https://docs.nvidia.com/deeplearning/cudnn/backend/v9.29.0/release-notes.html) and [support matrix](https://docs.nvidia.com/deeplearning/cudnn/backend/v9.29.0/reference/support-matrix.html). The generic matrix does not list CC 11.0; this is a measured local runtime option, not an assertion of vendor-wide automotive support. The official package and exact SHA are in [Foundation setup](https://github.com/tobecsw/Thor-Foundation/blob/main/GETTING-STARTED.md#optional-cudnn-929-runtime--可选-cudnn-929-运行库). Keep vendor libraries separately installed, do not mix component versions, and validate actual loaded libraries, same-profile output, resources, and an idle rollback. The public signed engine/package remains unchanged.
 
+<a id="official-awq-cudnn-929"></a>
+## Official AWQ + cuDNN 9.29 / 官方 AWQ + cuDNN 9.29
+
+2026-12-31 · Same official AWQ artifact, signed SM110a Tela 0.6.3, 768×448/124 frames/24 fps/8-step Euler, CFG 1, Turbo LoRA 1, stereo audio, no reference image, original 45 GiB physical / 40 GiB logical pool, ALGO off. Direct wired, temporary read-only NFS access used the previously verified native packed cache; no repacking or production model substitution. Both complete runs used the original 80 °C runtime and 75 °C entry/cache-growth safeguards.
+
+| Run / 实测 | Text / DiT / VAE (s) | Core (s) | Wall through verified artifact (s) | Peak °C / min ordinary RAM MiB |
+|---|---:|---:|---:|---:|
+| First direct cold (cache hit, first GPU fill) | 64.18 / 42.04 / 10.16 | 116.57 | 130.480 | 74.406 / 3949 |
+| Repeat direct cold (same seed, identical MP4 SHA) | 71.19 / 42.05 / 10.16 | 123.60 | 136.965 | 75.156 / 3952 |
+| **Warm, different prompt, same process** | **0.68 / 41.92 / 10.08** | **52.84** | **53.589** | **76.937 / 3915** |
+
+The first GPU fill read ~13.72 GB of existing packed weights over direct wired NFS; packing/open was a cache hit, not a new pack. The verified warm request reused all 50 text layers (zero cold layers; 13,717,888,000 B), all 50 DiT layers (zero streamed blocks), with a 35.70 GiB peak; the NFS server-byte increment was only 217,088 B. It improves the earlier official AWQ/9.20 warm 55.270 s by 1.681 s (3.04%); the 52.16 s public target remains 1.429 s away.
+
+Thermal accumulation matters: the initial direct warm attempt logged native core 52.89 s but hit the original 80 °C guard at 80.062 °C before artifact validation, so it is not a passing wall result. Before the successful warm run the same resident process cooled for **102.938 s**, with all three sensors ≤45 °C across 15 consecutive samples; warm-entry peak 44.500 °C. Cooling is recorded separately from warm generation and belongs in sustained production throughput planning. The prior SSH-forwarded cold attempt read 13.867 GB but exceeded the original 1200 s deadline; direct wired access resolved that transfer bottleneck.
+
+Both completed cold/warm outputs passed full independent H.264 yuv420p / 768×448 / 124-frame / 24 fps and AAC 32 kHz stereo decode. Across 9.20 and 9.29 same-seed outputs are not bit-identical: cold/warm SSIM 0.922276/0.980944, PSNR 24.52/42.02 dB; PCM correlation 0.98616/0.90353, no clipped samples. All 23040 pages returned, zero swap, both disk floors, actual six cuDNN 9.29 component mappings, and normal Media restored. Temporary access was revoked; no vendor libraries, weights or test media are distributed.
+
+After this measured benchmark, the tested board's **application** runtime thermal limit was explicitly adjusted from 80 to 85 °C in the guarded Studio/native fallback layer; initial admission/cache growth and Pico/Media switching remain at 75 °C. The local board exposed OEM hot/critical trip points at 125 °C; this is not a continuous operating-temperature rating. Hardware/firmware/driver/underlying thermal throttling were not changed, missing/invalid sensors remain fail-closed, and the 80 °C predecessor remains recoverable. No post-change 85 °C render is claimed by the results above.
+
 ## Continuous still generation / 连续生图
 
 Same portable 0.6.3 elastic engine, same native PID, different fresh prompts, FL2VA profile, 1024×1024 PNG, 1 frame, 2 steps, no audio/LoRA.
@@ -79,7 +98,7 @@ Peak 36.13 GiB, 49.687 °C, ordinary RAM min 4490 MiB, zero swap, valid PNGs, di
 
 - Pin the exact source and [patch stack](tela/patch-stack.json); use [Foundation setup](https://github.com/tobecsw/Thor-Foundation/blob/main/GETTING-STARTED.md) and [native Serve](https://github.com/tobecsw/Thor-Studio/tree/main/studio/native-residency).
 - Compare consecutive different synthetic prompts under the same qualified model, LoRA, sampling, pixel/frames, audio, codec, startup profile and pool. Record cold and warm wall time from admission through validated artifact, native phase times, actual resident layers/cold layers/streamed blocks, process identity and thermal/ordinary RAM/physical pool samples. A repeated-prompt embedding cache hit does not count.
-- Keep the original 45 GiB pool and 40 GiB logical native budget, actual runtime 80 °C, startup/cache-growth 75 °C, 2500 MiB ordinary host floor (3500 MiB for cache growth), swap disabled, volume reserves and lock/signed checks. Stop safely at limits; do not retry a failed job automatically.
+- Keep the original 45 GiB pool and 40 GiB logical native budget, runtime 80 °C for the recorded benchmark (the subsequent local 85 °C application option is described above), startup/cache-growth 75 °C, 2500 MiB ordinary host floor (3500 MiB for cache growth), swap disabled, volume reserves and lock/signed checks. Stop safely at limits; do not retry a failed job automatically.
 - Validate full stream decode, output geometry/124 frames/24 fps/H.264 plus stereo AAC at 32 kHz, review the actual output quality, and prove full native drain. Native tail eviction is exercised by CPU fixtures; pressure-induced eviction has not yet been triggered by the video profiles above.
 
 The benchmark records actual observations on one tested automotive THOR-U. Maintain this single table for comparisons; only call the public target surpassed after repeatable passing same-spec fresh-prompt runs. No model files or test media are distributed.
