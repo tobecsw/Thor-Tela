@@ -1,0 +1,9 @@
+# Native Serve residency adapter interface (source-only)
+
+The optional [Thor Studio native Serve bridge](https://github.com/tobecsw/Thor-Studio/tree/4fb84bd7dc185010b88d537c962d89009da5b5a6/studio/native-residency) uses a separately qualified Tela 0.6.3 SM110a build and preserves the original one-shot CLI and host budget guards. It is an external adapter, not another engine implementation or an upstream/public AArch64 SM110a engine binary release. The older public qualified R3/R4 launchers are not automatically enrolled.
+
+For a compatible qualified native engine, keep one loopback-authenticated Serve process with an explicit startup profile. Ordinary typed reference lists can change per request without changing that profile. LoRA is reset/reapplied every request; unknown or unqualified options, including chained pixel/latent upscalers, require a safe original CLI fallback. Direct graceful drain closes admission and waits for admitted video/still work, then stops the native process without /free disk parking. Only a fully returned pool may permit Pico startup.
+
+Local four-stage hardware acceptance: 480x832/56f with one reference 40.375 s; replacement plus second reference 34.225 s; 1024x1024 still/no LoRA 32.069 s; return to the original video LoRA 47.227 s. Same native process throughout, verified outputs, no additional main-weight ready banner, 0/50 streamed layers. Direct stop 0.524 s, 23,040/23,040 two-MiB pages returned. These are local measurements; they do not qualify untested model or geometry combinations or distribute the signed local binary.
+
+The earlier portable host-budget policy in `runtime/host_budget_policy.py` remains independent of the optional Studio broker. Original 2500 MiB ordinary RAM/75 C/zero-swap and protected volume guards remain mandatory. The larger 32 MiB body cap is admission-limited by available ordinary RAM, not a measured full-body GPU guarantee.
