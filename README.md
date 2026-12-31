@@ -1,14 +1,20 @@
 # Thor-Tela
 
+**最新源码 / Latest source (2026-12-31): Tela 0.6.3 · SM110a · 弹性双常驻 / elastic dual residency.** 本机实测 768×448/124f/8步热成片 **54.247 s**，文本编码 **0.51 s**，连续1024²生图 **13.548 s**。主DiT与文本各50层在45GiB池中复用。 [完整性能基线 / Benchmark](BENCHMARK.md) · [外置源码、复现与配置 / Elastic patch](ELASTIC-RESIDENCY.md).
 
-**R5 external adapter / 最新外置适配：** [R5 launcher source](https://github.com/tobecsw/Thor-Tela/releases/tag/adapter-v0.6.2-r5) + [Studio R5](https://github.com/tobecsw/Thor-Studio/releases/tag/v0.5.9-r5), [unchanged signed Tela engine R4](https://github.com/tobecsw/Thor-Tela/releases/tag/v0.6.2-r4). No new engine binary. See [R5 validation](R5-VALIDATION.json) and RELEASE.md.
-**本地最新生产验收 / Latest local production:** Tela 0.6.2 R4 (b714e241…, SM110a), full build + 56f synthetic render identical decoded A/V to R3, native manual production upgrade verified. [v0.6.2-r4](https://github.com/tobecsw/Thor-Tela/releases/tag/v0.6.2-r4). R3 0.6.1 and 0.5.24/0.5.25 remain historical releases and evidence; no new 124f/45GiB claim.
+**公开历史发行 / Published installable tags:** [R5 launcher source](https://github.com/tobecsw/Thor-Tela/releases/tag/adapter-v0.6.2-r5) · [signed Tela 0.6.2 R4](https://github.com/tobecsw/Thor-Tela/releases/tag/v0.6.2-r4). 最新0.6.3弹性适配以可重放源码提供，本机独立签名资格已验。
 
-[补丁功能与验收清单 / Patch and regression manifest](https://github.com/tobecsw/Thor-H3/blob/main/PATCH-MANIFEST.md)
+## 版本演进 / Version evolution
 
-R4 uses the exact newly verified binary and paired external launcher (also accepts the previous signed R3 on rollback). Existing installations must manually update BOTH the paired external launcher and Studio adapter first, then manually check/upgrade the signed engine channel. The R4 tag intentionally stays invisible to old R3 and numeric-only updaters. Fresh installs select the explicitly verified package, not generic GitHub `releases/latest`. A fresh source build with a different binary hash requires its own validation; never bypass the managed pool guard.
+| 日期 / Date | 版本 / Version or source | 主要进展 / Highlights |
+|---|---|---|
+| 2026-12-31 | [Latest 0.6.3 source](ELASTIC-RESIDENCY.md) | 双50层弹性常驻，连续视频与生图 / Dual residency, sequential video and stills |
+| 2026-12-31 | [Native residency](https://github.com/tobecsw/Thor-Tela/commit/45e21283132d7a6cbcca335c1341ebd1b967e25d) | Serve常驻、全规格主机预算 / Managed Serve and all-size host budgeting |
+| 2026-12-30 | [R5 launcher](https://github.com/tobecsw/Thor-Tela/releases/tag/adapter-v0.6.2-r5) | 视频主机预算与spill保留 / Host budgeting and spill reserve |
+| 2026-12-30 | [0.6.2 R4 + 0.6.1 R3](https://github.com/tobecsw/Thor-Tela/releases/tag/v0.6.2-r4) | SM110a重建及签名回退 / SM110a build and signed rollback |
+| 2026-12-18 | [0.5.24 / 0.5.25](https://github.com/tobecsw/Thor-Tela/releases/tag/v0.5.25) | 原生 ARM64 / SM110a releases |
+| 2026-12-13 | [v0.1.0](https://github.com/tobecsw/Thor-Tela/releases/tag/v0.1.0) | 12/12测试与一致性 / Output-equivalent native build |
 
-**Thor-H3 / NVIDIA Thor · tobecsw** — [0.5.22 AWQ 按层加载实验 / opt-in streaming](experiments/awq-stream/README.md).
 
 **极简维护 · 能力解锁 · 性能调优**
 **Minimal Maintenance · Capability Unlocking · Performance Tuning**

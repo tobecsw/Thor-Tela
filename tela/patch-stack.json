@@ -1,0 +1,22 @@
+{
+  "upstream_commit": "2fad9cdcaf5e39f2874c142f259dcad89a1a098e",
+  "upstream_tree": "58437df128fedfe24396b8f775e2a8c84c10bc12",
+  "official_files": 1349,
+  "r6_patch_sha256": "8056778bc8685610bf92a8fe9a84e606a7e93e89e38534835951d3fee7f64247",
+  "elastic_patch_sha256": "4491ab92109ad202e2690b29fcf2e7784756549715b98db3986093a9777c5a2e",
+  "combined_patch_sha256": "2da6556d951f26424208a264a4e2479ca3790d264a1a610bca12d8c1ae99bcbf",
+  "combined_equals_stack": true,
+  "verified_final_files": 1349,
+  "changed_elastic_files": {
+    "native/src/core/os.h": "fd178f46bdfe7610adcecca918b4cf44708b80c45f7cf7be0f3de79b00ca4d3e",
+    "native/src/core/os/fs.cpp": "b430453f07f0d3a3f173f42177155b6720bb3b7dd83d0b07b883d962ec0ff77a",
+    "native/src/models/h3/codecs.cpp": "07b66a06f8a5e66388fc33a508ffad73ac4565bacc9368033ae0eca2f1c795db",
+    "native/src/models/h3/dit.h": "e8235e6ebfe0031c0326deedf8ed958665a08588e83ae35b9321095f80663ec2",
+    "native/src/models/h3/pipeline.cpp": "db523fd0152cb77c60cd4cf5fbff1391912bd225fc7bcef88a790d9a24878016",
+    "native/src/models/h3/stages.h": "245881df912ecda846e3f1b94295eeef00a5f0dcd27dcf8b85dacf261dfef079",
+    "native/src/models/qwen3vl/qwen3vl.cpp": "9e5be652cf365e3fe8d0020901a58df2f970efeb56f8877bb86c2b5095565f63",
+    "native/src/models/qwen3vl/qwen3vl.h": "996d03e5a519b7e317e4ea387c224aeb607a2e63e43ac4ec7e933e290499d2e5"
+  },
+  "source_tree_manifest_sha256": "e858f8a7f25bed28d344a27f29905f173cfb6bf3de10cac3d5a68dc708a94542",
+  "status": "replay verified; GPU qualification separate"
+}

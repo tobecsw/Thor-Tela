@@ -1,8 +1,6 @@
-diff --git a/native/apps/tela/doctor.h b/native/apps/tela/doctor.h
-index ad52a69..a743120 100644
 --- a/native/apps/tela/doctor.h
 +++ b/native/apps/tela/doctor.h
-@@ -397,6 +397,11 @@ inline nlohmann::json to_json(const DoctorReport& r) {
+@@ -398,6 +398,11 @@
        {"cuda_toolkit", r.cuda_toolkit},
        {"cuda_architectures", r.compiled_archs},
        {"l2_hints", r.l2_hints},
@@ -14,7 +12,7 @@ index ad52a69..a743120 100644
    };
    if (!r.l2_hints && !r.l2_hints_reason.empty()) build_json["l2_hints_reason"] = r.l2_hints_reason;
    return {
-@@ -408,7 +413,10 @@ inline nlohmann::json to_json(const DoctorReport& r) {
+@@ -409,7 +414,10 @@
                 {"support", r.support_status}, {"kernel_image_ok", r.kernel_image_ok},
                 {"kernel_image_error", r.kernel_image_error}, {"vram_free_mb", r.vram_free_bytes >> 20},
                 {"vram_total_mb", r.vram_total_bytes >> 20}, {"driver_version", r.driver_version},
@@ -26,8 +24,6 @@ index ad52a69..a743120 100644
        {"host", {{"os", r.os_name}, {"ram_total_mb", r.ram_total_bytes >> 20},
                  {"ram_avail_mb", r.ram_avail_bytes >> 20}, {"effective_available_bytes", r.ram_avail_bytes},
                  {"pin_free_bytes", r.pin_free_bytes}, {"allow_pin", r.allow_pin},
-diff --git a/native/src/core/capacity.cpp b/native/src/core/capacity.cpp
-index 8e0dbaf..6e7aaf8 100644
 --- a/native/src/core/capacity.cpp
 +++ b/native/src/core/capacity.cpp
 @@ -10,6 +10,8 @@
@@ -39,7 +35,7 @@ index 8e0dbaf..6e7aaf8 100644
  #include <cstring>
  #include <stdexcept>
  #include <string>
-@@ -131,12 +133,52 @@ Reading sample_device(int device, std::size_t owned_bytes, bool is_uma) {
+@@ -131,12 +133,52 @@
    });
  }
  
@@ -93,7 +89,7 @@ index 8e0dbaf..6e7aaf8 100644
    const Reading dev = sample_device(r.id, 0, is_uma);
    return {{{ResourceKind::device, r.id},
             Account{.free_bytes = dev.free_bytes, .cap_bytes = dev.cap_bytes, .observed_used_bytes = dev.used_bytes},
-@@ -240,7 +282,8 @@ std::optional<Reading> observe_memory(const Limit& lim) {
+@@ -240,7 +282,8 @@
      return sample_device(lim.resource.id, lim.account.owned_bytes, lim.is_unified_memory);
    }
    if (lim.resource.kind == ResourceKind::process) {
@@ -103,8 +99,6 @@ index 8e0dbaf..6e7aaf8 100644
      return observe_process_reading(dev.free_bytes, dev.used_bytes);
    }
    return observe_host_memory(lim);
-diff --git a/native/src/core/heap.cpp b/native/src/core/heap.cpp
-index 66771ea..76224ab 100644
 --- a/native/src/core/heap.cpp
 +++ b/native/src/core/heap.cpp
 @@ -4,6 +4,7 @@
@@ -115,7 +109,7 @@ index 66771ea..76224ab 100644
  #include <cstring>
  #include <new>
  #include <stdexcept>
-@@ -170,7 +171,8 @@ Heap::VmmChunk Heap::map_chunk_with_settle(std::uintptr_t address, std::size_t s
+@@ -170,7 +171,8 @@
    admission::Ledger::Grant grant;
    for (int attempt = 0;; ++attempt) {
      try { grant = cuda::reserve_device_vram(device_, size); break; }
@@ -125,7 +119,7 @@ index 66771ea..76224ab 100644
        if (attempt > 0 || !is_wddm_ || !unmapped_since_grow_) throw std::runtime_error(oom_message(device_, "Heap: physical allocation"));
        unmapped_since_grow_ = false;
        std::this_thread::sleep_for(std::chrono::milliseconds(k_wddm_unmap_settle_ms));
-@@ -186,6 +188,7 @@ Heap::VmmChunk Heap::map_chunk_with_settle(std::uintptr_t address, std::size_t s
+@@ -186,6 +188,7 @@
            std::this_thread::sleep_for(std::chrono::milliseconds(k_wddm_unmap_settle_ms));
            rc = cu.mem_create(&handle, size, &prop, 0);
          }
@@ -133,8 +127,61 @@ index 66771ea..76224ab 100644
          check_driver(rc, "physical allocation", device_);
          check_driver(cu.mem_map(CUdeviceptr(address), size, 0, handle, 0), "map", device_);
        },
-diff --git a/native/src/gpu/profile.cpp b/native/src/gpu/profile.cpp
-index 5b25dcb..59eb774 100644
+--- a/native/src/core/os.h
++++ b/native/src/core/os.h
+@@ -77,6 +77,8 @@
+   std::size_t size() const noexcept { return size_; }
+   bool empty() const noexcept { return size_ == 0; }
+   const std::filesystem::path& path() const noexcept { return path_; }
++  using FileIdentity = std::array<std::uint64_t,5>; // dev, inode, size, mtime sec,nsec
++  const std::optional<FileIdentity>& mapped_identity() const noexcept { return mapped_identity_; }
+   void advise_dontneed(std::size_t offset = 0, std::size_t bytes = 0) const noexcept;
+   std::optional<std::size_t> offset_of(const void* ptr, std::size_t bytes) const noexcept;
+   bool is_cached(std::size_t offset_bytes, std::size_t bytes) const noexcept;
+@@ -94,6 +96,7 @@
+   std::filesystem::path path_;
+   const std::byte* data_ = nullptr;
+   std::size_t size_ = 0;
++  std::optional<FileIdentity> mapped_identity_;
+ #ifdef _WIN32
+   void* file_handle_ = nullptr;
+   void* map_handle_ = nullptr;
+--- a/native/src/core/os/fs.cpp
++++ b/native/src/core/os/fs.cpp
+@@ -215,6 +215,9 @@
+     throw std::runtime_error(parse::utf8_from_path(path) + ": not a regular file");
+   }
+   size_ = static_cast<std::size_t>(st.st_size);
++#if defined(__linux__)
++  mapped_identity_ = FileIdentity{std::uint64_t(st.st_dev),std::uint64_t(st.st_ino),std::uint64_t(st.st_size),std::uint64_t(st.st_mtim.tv_sec),std::uint64_t(st.st_mtim.tv_nsec)};
++#endif
+   if (size_ == 0) {
+     ::close(fd);
+     return;
+@@ -237,6 +240,7 @@
+     : path_(std::move(other.path_)),
+       data_(std::exchange(other.data_, nullptr)),
+       size_(std::exchange(other.size_, 0)),
++      mapped_identity_(std::exchange(other.mapped_identity_, std::nullopt)),
+ #ifdef _WIN32
+       file_handle_(std::exchange(other.file_handle_, nullptr)),
+       map_handle_(std::exchange(other.map_handle_, nullptr)),
+@@ -250,6 +254,7 @@
+   path_ = std::move(other.path_);
+   data_ = std::exchange(other.data_, nullptr);
+   size_ = std::exchange(other.size_, 0);
++  mapped_identity_ = std::exchange(other.mapped_identity_, std::nullopt);
+ #ifdef _WIN32
+   file_handle_ = std::exchange(other.file_handle_, nullptr);
+   map_handle_ = std::exchange(other.map_handle_, nullptr);
+@@ -280,6 +285,7 @@
+   }
+ #endif
+   size_ = 0;
++  mapped_identity_.reset();
+   path_.clear();
+ }
+ 
 --- a/native/src/gpu/profile.cpp
 +++ b/native/src/gpu/profile.cpp
 @@ -4,6 +4,7 @@
@@ -145,7 +192,7 @@ index 5b25dcb..59eb774 100644
  #include <stdexcept>
  #include <string>
  
-@@ -46,4 +47,15 @@ bool has_fp4_device(int device) noexcept {
+@@ -46,4 +47,15 @@
    return cc == 120 || cc == 121;
  }
  
@@ -161,19 +208,15 @@ index 5b25dcb..59eb774 100644
 +}
 +
  }  // namespace tela::gpu
-diff --git a/native/src/gpu/profile.h b/native/src/gpu/profile.h
-index b7d0f74..02b636b 100644
 --- a/native/src/gpu/profile.h
 +++ b/native/src/gpu/profile.h
-@@ -12,5 +12,6 @@ namespace tela::gpu {
+@@ -12,5 +12,6 @@
  Facts read(int device);
  std::string device_name(int device);
  bool has_fp4_device(int device) noexcept;
 +bool thor_text_nvfp4_device(int device) noexcept;
  
  }  // namespace tela::gpu
-diff --git a/native/src/gpu/profile_host.cpp b/native/src/gpu/profile_host.cpp
-index 967c635..91d0046 100644
 --- a/native/src/gpu/profile_host.cpp
 +++ b/native/src/gpu/profile_host.cpp
 @@ -2,6 +2,7 @@
@@ -184,7 +227,7 @@ index 967c635..91d0046 100644
  #include <stdexcept>
  #include <string>
  #include <type_traits>
-@@ -57,7 +58,7 @@ attn::Device device(const Facts& facts) {
+@@ -61,7 +62,7 @@
  
  Profile pick(const Facts& facts, const Overrides& overrides) {
    // sm_75: Tesla T4 / RTX 20xx e2e + Spark verified on #365 after the #361 SMEM fit.
@@ -193,7 +236,7 @@ index 967c635..91d0046 100644
    const bool unsupported = facts.cc == 80 || facts.cc < 75;
    const Support support = tested ? Support::tested : (unsupported ? Support::unsupported : Support::untested);
    Profile profile{.facts = facts, .support = support};
-@@ -81,14 +82,16 @@ Profile pick(const Facts& facts, const Overrides& overrides) {
+@@ -85,14 +86,16 @@
  }
  
  bool supported(linear::Format format, const Facts& facts) {
@@ -212,8 +255,6 @@ index 967c635..91d0046 100644
    return !(format == linear::Format::int4 && path == linear::Path::base && facts.cc >= 90);
  }
  
-diff --git a/native/src/kernels/attn/attn.cu b/native/src/kernels/attn/attn.cu
-index d736dfc..389fc3f 100644
 --- a/native/src/kernels/attn/attn.cu
 +++ b/native/src/kernels/attn/attn.cu
 @@ -1,4 +1,5 @@
@@ -222,16 +263,16 @@ index d736dfc..389fc3f 100644
  #include "kernels/attn/phases.h"
  #include "kernels/attn/spark/buffers.h"
  #include "kernels/attn/spark/reblock.h"
-@@ -112,6 +113,7 @@ void attend(const Args& args, const Plan& plan, cudaStream_t stream) {
+@@ -173,6 +174,9 @@
      if (overlaps(args.workspace, need, args.qkv, qkv_bytes) || overlaps(args.qkv, qkv_bytes, args.out, out_bytes))
        throw std::runtime_error("attend: dense workspace, qkv and out must be disjoint");
    }
-+  if (!separate && eff_kv == args.rows && try_attend_dense_cudnn(args, src, stream)) return;
-   const DenseOperands ops = carve_dense(args.path, args.workspace, eff_kv, args.heads);
-   prepare_dense(args.path, src, plan.order, eff_kv, args.heads, ops, stream);
-   run_dense(args.path, src, plan.order, args.rows, args.heads, ops, pick_shape(args.path, args.device), args.out,
-diff --git a/native/src/kernels/linear/blas.cpp b/native/src/kernels/linear/blas.cpp
-index 68c4de1..d3ba494 100644
++  // Retain the qualified Thor packed square dense path; new upstream GQA, sinks and explicit centering override stay native.
++  if (!separate && !is_gqa && args.sinks == nullptr && eff_kv == args.rows && args.center_v &&
++      try_attend_dense_cudnn(args, src, stream)) return;
+   const bool eff_center_v = args.center_v && (args.sinks == nullptr);
+   const DenseOperands ops = carve_dense(effective_path, args.workspace, eff_kv, eff_kv_heads);
+   prepare_dense(effective_path, src, plan.order, eff_kv, eff_kv_heads, ops, stream, eff_center_v);
 --- a/native/src/kernels/linear/blas.cpp
 +++ b/native/src/kernels/linear/blas.cpp
 @@ -1,4 +1,5 @@
@@ -240,7 +281,7 @@ index 68c4de1..d3ba494 100644
  
  #include "core/check.h"
  #include "kernels/common/launch.cuh"
-@@ -48,6 +49,8 @@ struct AlgoKey {
+@@ -48,6 +49,8 @@
    int ab_type, cd_type, compute;
    std::uint32_t min_align;
    std::size_t ws_bytes;
@@ -249,7 +290,7 @@ index 68c4de1..d3ba494 100644
    bool trans_w, trans_x, has_bias, has_beta;
    bool operator==(const AlgoKey&) const = default;
  };
-@@ -68,7 +71,7 @@ struct AlgoKeyHash {
+@@ -68,7 +71,7 @@
      mix((std::uint64_t(a.ab_type) << 16) | (std::uint64_t(a.cd_type) << 8) | std::uint64_t(a.compute));
      mix((std::uint64_t(a.min_align) << 4) | (std::uint64_t(a.trans_w) << 3) | (std::uint64_t(a.trans_x) << 2) |
          (std::uint64_t(a.has_bias) << 1) | std::uint64_t(a.has_beta));
@@ -258,7 +299,7 @@ index 68c4de1..d3ba494 100644
      return h;
    }
  };
-@@ -264,8 +267,10 @@ bool try_dense_gemm(const DenseGemm& g, cudaStream_t stream) {
+@@ -264,8 +267,10 @@
    }
    const cublasLtHandle_t lt = lt_handle(device);
    const std::size_t ws_bytes = g.workspace != nullptr ? g.workspace_bytes : 0;
@@ -270,7 +311,7 @@ index 68c4de1..d3ba494 100644
                      g.beta != 0.f};
  
    thread_local std::unordered_map<AlgoKey, std::unique_ptr<CachedEntry>, AlgoKeyHash> algo_cache;
-@@ -318,6 +323,15 @@ bool try_dense_gemm(const DenseGemm& g, cudaStream_t stream) {
+@@ -318,6 +323,15 @@
      make_layout(&d.y, g.cd_type, g.n, g.m, ldy, g.stride_y);
  
      created->found = select_algo(lt, device, sm, g, d, ws_bytes, created->algo);
@@ -286,8 +327,6 @@ index 68c4de1..d3ba494 100644
      if (algo_cache.size() >= k_max_cached_algos) algo_cache.clear();
      entry = created.get();
      algo_cache.emplace(key, std::move(created));
-diff --git a/native/src/kernels/linear/int8.cu b/native/src/kernels/linear/int8.cu
-index 76e2b81..570c397 100644
 --- a/native/src/kernels/linear/int8.cu
 +++ b/native/src/kernels/linear/int8.cu
 @@ -5,6 +5,7 @@
@@ -311,7 +350,7 @@ index 76e2b81..570c397 100644
  
  namespace tela::linear {
  
-@@ -1905,6 +1910,279 @@ void run_gemm(const typename Adapter::Arguments& args, cudaStream_t stream, cons
+@@ -1905,6 +1910,279 @@
    CUDA_CHECK(cudaGetLastError());
  }
  
@@ -591,7 +630,7 @@ index 76e2b81..570c397 100644
  
  }
  
-@@ -1996,6 +2274,13 @@ void multiply(const Coded& x, const Weight& w, __nv_bfloat16* y, cudaStream_t st
+@@ -1996,6 +2274,13 @@
      int8_sm75::multiply(x, w, y, stream);
      return;
    }
@@ -605,7 +644,7 @@ index 76e2b81..570c397 100644
    const bool use_swz4 = (swizzle == Swizzle::s4) ||
                          (swizzle == Swizzle::auto_select && device_l2_bytes() < (32ull << 20) && x.rows >= 8192);
    if (w.rows >= 1024 && (w.rows % 256 == 0) && (w.cols % 16 == 0) &&
-@@ -2048,6 +2333,14 @@ void multiply_gate(const Coded& x, const Weight& w, const Gate& gate, cudaStream
+@@ -2048,6 +2333,14 @@
      int8_sm75::multiply_gate(x, w, gate, stream);
      return;
    }
@@ -620,7 +659,7 @@ index 76e2b81..570c397 100644
    if (w.cols % 16 != 0) throw std::invalid_argument("int8 multiply_gate: weight cols must be a multiple of 16");
    launch_direct_gemm<true>(x, w, nullptr, gate, device_l2_bytes() < (32ull << 20) && x.rows >= 8192, stream);
  }
-@@ -2063,6 +2356,13 @@ void multiply_swiglu(const Coded& x, const Weight& w, __nv_bfloat16* y, cudaStre
+@@ -2063,6 +2356,13 @@
      return;
    }
    const int m = x.rows, h = w.rows / 2, k = w.cols;
@@ -634,7 +673,7 @@ index 76e2b81..570c397 100644
    constexpr std::size_t smem_bytes = sizeof(DualSwiGLU::SharedStorage);
    kernels::configure_smem<dual_swiglu_kernel>(int(smem_bytes));
    DualSwiGLU::Swizzle swizzle;
-@@ -2146,6 +2446,22 @@ Coded multiply_swiglu_quantize(const Coded& x, const Weight& w, void* fc2_codes_
+@@ -2146,6 +2446,22 @@
    return out.view();
  }
  
@@ -657,11 +696,9 @@ index 76e2b81..570c397 100644
  void quantize_weight(const float* w, std::optional<std::uint64_t> seed, const Weight& out, cudaStream_t stream) {
    quantize_to<true>(Weights{w}, static_cast<std::int8_t*>(out.codes), out.scale, out.rows, out.cols, seed.has_value(), seed.value_or(0), stream);
  }
-diff --git a/native/src/kernels/linear/linear.h b/native/src/kernels/linear/linear.h
-index 8215088..2ff76ea 100644
 --- a/native/src/kernels/linear/linear.h
 +++ b/native/src/kernels/linear/linear.h
-@@ -137,6 +137,7 @@ std::size_t swiglu_quant_scratch_bytes(int rows, int h);
+@@ -137,6 +137,7 @@
  Coded multiply_swiglu_quantize(const Coded& x, const Weight& w, void* fc2_codes_mem, void* scratch_f32,
                                 cudaStream_t stream, const SwiGLUBranch* branches = nullptr, int branch_count = 0,
                                 __nv_bfloat16* act_out = nullptr);
@@ -669,11 +706,66 @@ index 8215088..2ff76ea 100644
  void quantize_weight(const float* w, std::optional<std::uint64_t> seed, const Weight& out, cudaStream_t stream);
  void quantize_weight_f16(const __half* w, std::optional<std::uint64_t> seed, const Weight& out, cudaStream_t stream);
  void quantize_weight_bf16(const __nv_bfloat16* w, std::optional<std::uint64_t> seed, const Weight& out, cudaStream_t stream);
-diff --git a/native/src/models/h3/codecs.cpp b/native/src/models/h3/codecs.cpp
-index 9895cf2..a1170ad 100644
 --- a/native/src/models/h3/codecs.cpp
 +++ b/native/src/models/h3/codecs.cpp
-@@ -1616,6 +1616,15 @@ Decoded Codecs::decode(const model::Result& result, const model::Request& reques
+@@ -27,6 +27,7 @@
+ #include <format>
+ #include <future>
+ #include <mutex>
++#include <limits>
+ #include <optional>
+ #include <span>
+ #include <stdexcept>
+@@ -241,6 +242,7 @@
+ 
+   mutable std::mutex state_mu;
+   cudaStream_t prompt_stream = nullptr;
++  std::shared_ptr<text_encoder::ElasticLayerCache> elastic_text;
+   std::unique_ptr<text_encoder::Encoder, text_encoder::Close> text;
+   mutable std::unique_ptr<vae::Encoder> video_enc;
+   mutable std::unique_ptr<vae::Decoder> video_dec;
+@@ -293,6 +295,7 @@
+     text_est_bytes = paths.text_encoder.empty()
+                          ? 0
+                          : text_encoder::estimate_host_bytes(paths.text_encoder, paths.text_precision);
++    elastic_text=text_encoder::make_elastic_layer_cache(device,vram_budget.load(),is_oneshot.load());
+     if (can_preload()) preload_all();
+   }
+ 
+@@ -473,6 +476,7 @@
+         .plato_key = paths.plato_key,
+         .target_hidden = model::text_dim,
+         .peer_host_need_bytes = peer,
++        .elastic_cache = elastic_text,
+     };
+     return text_encoder::open(paths.text_encoder, tokenizer_dir, opts);
+   }
+@@ -816,6 +820,7 @@
+ 
+   void apply_budget(std::size_t budget, bool preload, std::size_t peer_need, bool oneshot) {
+     cancel_and_drain();
++    if(elastic_text&&(oneshot||budget!=vram_budget.load())){text_encoder::disable_elastic_layer_cache(elastic_text,prompt_stream);elastic_text.reset();}
+     const RetentionEval ev = probe_retention(preload, oneshot, budget, peer_need);
+     StagedCodecs staged = (preload && ev.retain == vram::CodecRetain::keep) ? stage_preload(budget, peer_need)
+                                                                             : StagedCodecs{};
+@@ -846,6 +851,7 @@
+ };
+ 
+ bool Codecs::should_overlap_encode() const {
++  if (impl_->elastic_text) return false; // first isolated version: no concurrent prompt/DiT cache access
+   if (gpu::is_paced()) return false;
+   if (!impl_->has_resident_text()) return false;
+   const std::size_t need = impl_->overlap_need_bytes.load(std::memory_order_acquire);
+@@ -878,6 +884,8 @@
+                        bool is_oneshot) {
+   impl_->apply_budget(vram_budget, is_preload_codecs, peer_host_need_bytes, is_oneshot);
+ }
++
++std::weak_ptr<text_encoder::ElasticLayerCache> Codecs::elastic_text_cache() const noexcept {return impl_->elastic_text;}
+ 
+ void Codecs::set_peer_host_need(std::size_t peer_host_need_bytes) noexcept {
+   impl_->peer_host_need.store(peer_host_need_bytes, std::memory_order_release);
+@@ -1616,6 +1624,15 @@
      if (decode_audio) {
        impl_->decode_audio_to(out, result.audio, request.audio_t, request.audio_scale, arena, stream);
        gpu::sync_download(stream);
@@ -689,8 +781,24 @@ index 9895cf2..a1170ad 100644
        if (is_partial_audio_lock(audio_mode, audio_window))
          splice_audio_window(out.audio, out.audio_rate,
                              forced_audio_source(in, g.audio_mode, g.is_guide0_prompt_only(), audio_window),
-diff --git a/native/src/models/h3/options.cpp b/native/src/models/h3/options.cpp
-index fd10bfc..bec40cc 100644
+--- a/native/src/models/h3/dit.h
++++ b/native/src/models/h3/dit.h
+@@ -36,6 +36,7 @@
+ #include <vector>
+ 
+ namespace tela::liteca { class Cache; }
++namespace tela::text_encoder { struct ElasticLayerCache; }
+ 
+ namespace tela::model {
+ 
+@@ -308,6 +309,7 @@
+ };
+ 
+ struct Model {
++  std::weak_ptr<text_encoder::ElasticLayerCache> elastic_text_cache;
+   gpu::Profile profile;
+   Heap heap;
+   Heap branch_heap;
 --- a/native/src/models/h3/options.cpp
 +++ b/native/src/models/h3/options.cpp
 @@ -1,3 +1,4 @@
@@ -698,7 +806,7 @@ index fd10bfc..bec40cc 100644
  #include "models/h3/options.h"
  
  #include "core/fetch.h"
-@@ -918,11 +919,18 @@ text_encoder::WeightPrecision resolve_text_precision(const Options& options, boo
+@@ -926,11 +927,18 @@
    return options.text_precision;
  }
  
@@ -719,7 +827,7 @@ index fd10bfc..bec40cc 100644
      } else if (text_encoder::is_nvfp4_precision(opts.text_precision)) {
        std::error_code ec;
        if (!fs::is_regular_file(parse::resolve_model(opts.text_encoder, "text_encoders", roots, "text_encoder", false, false),
-@@ -1235,6 +1243,8 @@ gpu::Profile pick_profile(const gpu::Facts& facts, const Options& options) {
+@@ -1243,6 +1251,8 @@
                               std::to_string(facts.cc / 10) + "." + std::to_string(facts.cc % 10) +
                               " (s4x4 MMA removed on sm_90+); use --quant vae-video-dec=int8");
    }
@@ -728,11 +836,9 @@ index fd10bfc..bec40cc 100644
    gpu::Overrides overrides = options.overrides;
    if (!overrides.weights) {
      std::error_code ec;
-diff --git a/native/src/models/h3/options.h b/native/src/models/h3/options.h
-index b958f9b..e96cd4d 100644
 --- a/native/src/models/h3/options.h
 +++ b/native/src/models/h3/options.h
-@@ -130,7 +130,8 @@ inline std::filesystem::path find_default_text_encoder(const std::filesystem::pa
+@@ -130,7 +130,8 @@
  }
  
  text_encoder::WeightPrecision resolve_text_precision(const Options& options, bool has_fp4);
@@ -742,11 +848,9 @@ index b958f9b..e96cd4d 100644
  
  std::filesystem::path find_default_image_vae(std::span<const parse::ModelRoot> roots);
  inline std::filesystem::path find_default_image_vae(const std::filesystem::path& models_dir) {
-diff --git a/native/src/models/h3/pipeline.cpp b/native/src/models/h3/pipeline.cpp
-index 4d70ef5..8e67900 100644
 --- a/native/src/models/h3/pipeline.cpp
 +++ b/native/src/models/h3/pipeline.cpp
-@@ -264,6 +264,7 @@ model::Options resolve_options(model::Options options, bool query_gpu = true, bo
+@@ -261,6 +261,7 @@
    engine::apply_env_defaults(options);
    const auto roots = parse::model_search_roots(options.has_explicit_models ? options.models : fs::path{});
    const bool has_fp4 = query_gpu ? gpu::has_fp4_device(options.device) : false;
@@ -754,7 +858,7 @@ index 4d70ef5..8e67900 100644
    if (options.checkpoint.empty() && !options.pack.is_remake)
      options.checkpoint = model::find_default_checkpoint(roots, has_fp4);
    if (options.checkpoint.empty())
-@@ -271,7 +272,7 @@ model::Options resolve_options(model::Options options, bool query_gpu = true, bo
+@@ -268,7 +269,7 @@
                                   ? "remake mode requires an explicit --checkpoint (e.g. viggle_remake_swap_*)"
                                   : "the checkpoint is not set (--checkpoint, or a preset that names it)");
    options.checkpoint = parse::resolve_model(options.checkpoint, "diffusion_models", roots, "checkpoint", true, emit_log);
@@ -763,8 +867,96 @@ index 4d70ef5..8e67900 100644
    if (!options.plato_key.empty())
      options.plato_key = parse::resolve_model(options.plato_key, "plato_keys", roots, "plato_key", true, emit_log);
    model::resolve_vae_paths(options, roots, true, emit_log, allow_preview_download);
-diff --git a/native/src/models/qwen3vl/qwen3vl.cpp b/native/src/models/qwen3vl/qwen3vl.cpp
-index 31bf849..fa58ad2 100644
+@@ -713,6 +714,8 @@
+     models::h3::check_inputs(in);
+     const auto start = Clock::now();
+     engine::RenderResult out;
++    bool elastic_completed=false;
++    ScopeGuard elastic_abort{[&]{if(!elastic_completed||(cancel_flag_&&cancel_flag_->load(std::memory_order_acquire))){if(auto c=model_.elastic_text_cache.lock())text_encoder::allow_elastic_layer_cache(c,false,stream);}}};
+     if (cancel_flag_ && cancel_flag_->load(std::memory_order_acquire)) throw std::runtime_error("render cancelled");
+ 
+     RenderState s;
+@@ -754,6 +757,7 @@
+                                    "h3 decoded video frames");
+         }
+         engine::Codecs& codecs = ensure_codecs(stream);
++        if(auto c=model_.elastic_text_cache.lock())text_encoder::allow_elastic_layer_cache(c,!dit_load_pending_&&model_.resident_blocks==model::block_count&&model_.heap.mapped()>0&&!model_.heap.is_parked(),stream);
+         stop_text_prefault();
+         const std::function<void()> on_prompt_miss = [&] {
+           const std::size_t host_need = models::h3::encode_evict_host_need_bytes({
+@@ -854,6 +858,7 @@
+ 
+     const double dit_ms = dit_result.refiner_ms + std::accumulate(out.step_ms.begin(), out.step_ms.end(), 0.0);
+     emit_summary(model_, in, s, decoded, out, dit_ms, since_ms(start));
++    elastic_completed=true;
+     return out;
+   }
+ 
+@@ -992,6 +997,7 @@
+                                 engine::k_codec_preload_vram_bytes, std::size_t(512) << 20, "preload_codecs");
+       codecs_ = std::make_unique<engine::Codecs>(paths);
+     }
++    model_.elastic_text_cache=codecs_->elastic_text_cache();
+     return *codecs_;
+   }
+ 
+@@ -1052,6 +1058,7 @@
+ 
+   void ensure_dit_loaded(cudaStream_t stream, tela_progress_fn fn, void* ctx) {
+     if (!dit_load_pending_) return;
++    if(auto c=model_.elastic_text_cache.lock())text_encoder::allow_elastic_layer_cache(c,false,stream);
+     if (cancel_flag_ && cancel_flag_->load(std::memory_order_acquire)) throw std::runtime_error("render cancelled");
+     const auto t0 = Clock::now();
+     bool loaded = false;
+@@ -1082,6 +1089,7 @@
+   }
+ 
+   void evict_dit_for_reload(cudaStream_t stream, const char* reason = "dit_evict_for_reload") {
++    if(auto c=model_.elastic_text_cache.lock())text_encoder::allow_elastic_layer_cache(c,false,stream);
+     models::h3::evict_model_for_reload(model_, dit_reload_spec_, stream, reason);
+     dit_load_pending_ = true;
+     is_ready_ = true;
+@@ -1092,7 +1100,9 @@
+     if (model_.heap.used() == 0 && model_.branch_heap.used() == 0 && !model_.controlnet) return;
+     const std::size_t floor_v = vram::steady_floor_bytes(model_.profile.facts.is_wddm, model_.profile.facts.vram);
+     const std::size_t mapped = mapped_vram_bytes(model_);
+-    const std::size_t free_v = vram::usable_bytes(options_.device, mapped, options_.vram_budget_bytes);
++    std::size_t free_v = vram::usable_bytes(options_.device, mapped, options_.vram_budget_bytes);
++    const auto wanted=vram::sat_add(mapped,need_vram);
++    if(need_vram&&wanted>free_v){if(auto c=model_.elastic_text_cache.lock()){text_encoder::evict_elastic_layer_cache(c,wanted-free_v,stream);free_v=vram::usable_bytes(options_.device,mapped,options_.vram_budget_bytes);}}
+     cuda::refresh_host_memory();
+     const os::HostCapacity hcap = os::host_capacity();
+     gpu::Snapshot snap = gpu::make_host_snapshot(hcap.memory, hcap.budget_cap_bytes, hcap.cgroup_available_bytes,
+@@ -1206,6 +1216,7 @@
+     if (stage.next_ref_lora) model_.ref_lora = std::move(*stage.next_ref_lora);
+     if (stage.next_codecs) codecs_ = std::move(*stage.next_codecs);
+     else if (plan.codecs == CodecAction::reset) codecs_.reset();
++    model_.elastic_text_cache=codecs_?codecs_->elastic_text_cache():std::weak_ptr<text_encoder::ElasticLayerCache>{};
+     if (tae_changed) {
+       preview_fetch_.reset();
+       clear_preview_view();
+@@ -1675,8 +1686,10 @@
+ 
+ void ensure_vram(model::Model& model, int device, std::size_t vram_budget_bytes, cudaStream_t stream,
+                  std::size_t need_bytes, std::size_t headroom_bytes, const char* reason) {
+-  const std::size_t budget = effective_budget_bytes(model, device, vram_budget_bytes);
++  std::size_t budget = effective_budget_bytes(model, device, vram_budget_bytes);
+   const std::size_t mapped = model.heap.mapped() + model.branch_heap.mapped();
++  const auto wanted=vram::sat_add(mapped,vram::sat_add(need_bytes,headroom_bytes));
++  if(wanted>budget){if(auto cache=model.elastic_text_cache.lock()){text_encoder::evict_elastic_layer_cache(cache,wanted-budget,stream);budget=effective_budget_bytes(model,device,vram_budget_bytes);}}
+   if (mapped + need_bytes + headroom_bytes <= budget) {
+     if (model.arena.capacity() > need_bytes) model.arena.release();
+     if (model.liteca_cache &&
+--- a/native/src/models/h3/stages.h
++++ b/native/src/models/h3/stages.h
+@@ -384,6 +384,7 @@
+   std::size_t text_estimated_host_bytes() const noexcept;
+   std::size_t peer_host_need_bytes() const noexcept;
+   ResidencyStatus residency_status() const noexcept;
++  std::weak_ptr<text_encoder::ElasticLayerCache> elastic_text_cache() const noexcept;
+   void check_required(bool need_video_enc, bool need_video_dec, bool need_image_dec, bool need_audio) const;
+   bool should_overlap_encode() const;
+   void set_encode_overlap(bool active) noexcept;
 --- a/native/src/models/qwen3vl/qwen3vl.cpp
 +++ b/native/src/models/qwen3vl/qwen3vl.cpp
 @@ -1,3 +1,4 @@
@@ -772,10 +964,25 @@ index 31bf849..fa58ad2 100644
  #include "models/qwen3vl/qwen3vl.h"
  
  #include "core/arena.h"
-@@ -41,7 +42,13 @@
+@@ -31,6 +32,7 @@
+ 
+ #include <algorithm>
+ #include <array>
++#include <charconv>
+ #include <condition_variable>
+ #include <cstring>
+ #include <exception>
+@@ -40,14 +42,83 @@
+ #include <string>
  #include <thread>
  #include <vector>
- 
+-
++#include <limits>
++#include <sstream>
++#if defined(__linux__)
++#include <sys/stat.h>
++#endif
++
 +#include "kernels/linear/thor_dit_api.h"
  namespace tela::text_encoder {
 +namespace thor { void gemm(nn::Ctx&, const linear::Coded&, const linear::Weight&, __nv_bfloat16*, bool); }
@@ -785,8 +992,96 @@ index 31bf849..fa58ad2 100644
 +}
  
  enum class Nvfp4Mode : std::uint8_t { native, bf16_dequant, emulate };
++
++// Scope: one H3 Codecs object/profile. Native Arena owns device+process Ledger grants.
++struct ElasticLayerCache {
++  struct Asset {
++    std::filesystem::path path,mapped_path;
++    std::array<std::uint64_t,8> exact{}; // source st_dev,ino,size,mtime_sec,nsec,precision,layout mode,device
++    std::array<std::uint64_t,5> mapped_exact{}; // actual validated native packed cache or source mapping
++    bool operator==(const Asset&)const=default;
++  };
++  using Piece = std::array<std::size_t,3>; // exact destination offset, bytes, file offset
++  struct Layer { Arena arena; std::vector<Piece> pieces; };
++  std::mutex mu;
++  Asset asset;
++  std::vector<Layer> layers;
++  std::size_t limit=0;
++  bool allowed=false; // only while the actual H3 main checkpoint is fully resident
++  std::size_t bytes_locked() const noexcept {std::size_t b=0;for(const auto& l:layers)b+=l.arena.capacity();return b;}
++  std::size_t trim_locked(std::size_t wanted) noexcept {
++    std::size_t freed=0;while(!layers.empty()&&freed<wanted){freed+=layers.back().arena.capacity();layers.pop_back();}
++    if(layers.empty())asset={};return freed;
++  }
++};
++
++std::shared_ptr<ElasticLayerCache> make_elastic_layer_cache(int device,std::size_t budget,bool oneshot){
++#if defined(H3_THOR_SM110A_BUILD) && defined(__aarch64__) && defined(__linux__)
++  const char* pool=std::getenv("TELA_THOR_RESERVED_POOL");const char* mb=std::getenv("TELA_THOR_ELASTIC_TEXT_CACHE_MIB");
++  if(!pool||std::string_view(pool)!="1"||!mb||device!=0||oneshot||budget!=(std::size_t(40)<<30))return {};
++  const std::string_view v(mb);
++  std::size_t mib=0;
++  const auto parsed=std::from_chars(v.data(),v.data()+v.size(),mib);
++  if(parsed.ec!=std::errc{}||parsed.ptr!=v.data()+v.size()||mib==0||mib>16384)return {};
++  auto cache=std::make_shared<ElasticLayerCache>();
++  cache->limit=mib<<20; // ceiling only; real Ledger/phase headroom decides actual layers
++  return cache;
++#else
++  (void)device;(void)budget;(void)oneshot;return {};
++#endif
++}
++std::size_t elastic_layer_cache_bytes(const std::shared_ptr<ElasticLayerCache>& cache) noexcept {
++ if(!cache)return 0;std::unique_lock lk(cache->mu,std::try_to_lock);return lk.owns_lock()?cache->bytes_locked():0;
++}
++std::size_t evict_elastic_layer_cache(const std::shared_ptr<ElasticLayerCache>& cache,std::size_t bytes,cudaStream_t stream) noexcept {
++ if(!cache||!bytes)return 0;std::unique_lock lk(cache->mu,std::try_to_lock);if(!lk.owns_lock())return 0;
++ // No active cache borrow here; original stream must be synchronized before retiring any arena.
++ if(stream&&cudaStreamSynchronize(stream)!=cudaSuccess)return 0;return cache->trim_locked(bytes);
++}
++
++void allow_elastic_layer_cache(const std::shared_ptr<ElasticLayerCache>& cache,bool allowed,cudaStream_t stream) noexcept {
++  if(!cache)return;
++  std::lock_guard lk(cache->mu); // render/profile lifecycle is serialized, never silently retain on lock contention
++  cache->allowed=allowed;
++  if(!allowed&&(!stream||cudaStreamSynchronize(stream)==cudaSuccess))cache->trim_locked(std::numeric_limits<std::size_t>::max());
++}
++void disable_elastic_layer_cache(const std::shared_ptr<ElasticLayerCache>& cache,cudaStream_t stream) noexcept {
++  if(!cache)return;std::lock_guard lk(cache->mu);
++  cache->limit=0;if(!stream||cudaStreamSynchronize(stream)==cudaSuccess)cache->trim_locked(std::numeric_limits<std::size_t>::max());
++}
  
-@@ -115,7 +122,10 @@ struct Encoder {
+ struct Encoder {
+   std::optional<Safetensors> file;
+   std::filesystem::path checkpoint_path;
++  std::optional<os::MappedFile::FileIdentity> source_mapping_identity;
+   Config cfg;
+   detail::EmbedMeta embed;
+   seppia::text::Tokenizer tokenizer;
+@@ -58,6 +129,7 @@
+   std::size_t vram_budget = 0;
+   std::size_t peer_host_need_bytes = 0;
+   bool allow_vram_cache = false;
++  std::shared_ptr<ElasticLayerCache> elastic_cache;
+   std::array<int, 2> saliency_layers = {24, 40};
+   std::optional<PlatoKey> plato_key;
+   Arena arena;
+@@ -79,6 +151,7 @@
+         vram_budget(opts.vram_budget_bytes),
+         peer_host_need_bytes(opts.peer_host_need_bytes),
+         allow_vram_cache(opts.allow_vram_cache),
++        elastic_cache(opts.elastic_cache),
+         saliency_layers(opts.saliency_layers) {
+     if (opts.precision == WeightPrecision::w4a8) {
+       std::error_code ec;
+@@ -91,6 +164,7 @@
+       }
+     }
+     file.emplace(checkpoint);
++    if (file->shard_count()==1) source_mapping_identity=file->mapped().mapped_identity();
+     embed = detail::read_embed_meta(*file);
+     cfg = Config::load(*file);
+     saliency_layers = resolve_saliency_layers(cfg.layers, opts.saliency_layers);
+@@ -115,7 +189,10 @@
          int dev = 0;
          CUDA_CHECK(cudaGetDevice(&dev));
          const gpu::Facts facts = gpu::read(dev);
@@ -798,7 +1093,7 @@ index 31bf849..fa58ad2 100644
            nvfp4_mode = Nvfp4Mode::bf16_dequant;
            log("[tela:perf]", "event=text_nvfp4_bf16_fallback reason=non_blackwell_sm_" +
                                   std::to_string(facts.cc) + " impact=dequant_nvfp4_to_bf16");
-@@ -149,7 +159,7 @@ namespace {
+@@ -149,7 +226,7 @@
  Nvfp4Mode detect_nvfp4_mode() noexcept {
    int dev = 0;
    if (cudaGetDevice(&dev) != cudaSuccess) { cudaGetLastError(); dev = 0; }
@@ -807,7 +1102,7 @@ index 31bf849..fa58ad2 100644
  }
  
  constexpr std::size_t k_align = 256;
-@@ -524,6 +534,18 @@ linear::Weight dequant_bf16(nn::Ctx& c, const linear::Weight& src, bool scales_p
+@@ -524,6 +601,18 @@
  
  void run_nvfp4_gemm(nn::Ctx& c, const linear::Coded& xq, const linear::Weight& w, __nv_bfloat16* y, linear::Path path,
                      bool is_swiglu, bool emulate) {
@@ -826,8 +1121,233 @@ index 31bf849..fa58ad2 100644
    if (!emulate) {
      if (c.is_measuring()) return;
      if (is_swiglu) linear::nvfp4::multiply_swiglu(xq, w, y, c.stream, path);
-diff --git a/native/src/nn/linear.cpp b/native/src/nn/linear.cpp
-index 8a26bf1..55b6066 100644
+@@ -987,10 +1076,11 @@
+ 
+ template <class RunLayerFn>
+ void stream_layers_pageable(const Encoder& e, std::byte* ring_device, int ring_slots, int layer_limit,
+-                            cudaStream_t compute, RunLayerFn&& run_layer_fn) {
++                            cudaStream_t compute, RunLayerFn&& run_layer_fn, int first_layer=0) {
+   if (ring_slots < 1 || ring_slots > 2)
+     throw std::invalid_argument("stream_layers_pageable: ring_slots must be 1 or 2");
+   const int num_layers = (layer_limit > 0 && layer_limit < e.cfg.layers) ? layer_limit : e.cfg.layers;
++  if(first_layer<0||first_layer>num_layers)throw std::invalid_argument("stream_layers_pageable: invalid first layer");
+   const std::size_t slot_bytes = e.host.pieces.slot_bytes;
+   if (!e.uploader) e.uploader = std::make_unique<PinnedUploader>("text_layer_unpinned");
+   std::byte* dev[2] = {ring_device, ring_slots > 1 ? ring_device + slot_bytes : nullptr};
+@@ -1023,11 +1113,12 @@
+       const bool from_mmap = e.file.has_value();
+       bool used_mmap = false;
+       std::vector<DevCopy> batch;
+-      for (int layer = 0; layer < num_layers; ++layer) {
+-        const int s = layer % ring_slots;
+-        if (layer >= ring_slots) {
++      for (int seq = 0; seq < num_layers-first_layer; ++seq) {
++        const int layer=first_layer+seq;
++        const int s = seq % ring_slots;
++        if (seq >= ring_slots) {
+           std::unique_lock<std::mutex> lk(mu);
+-          cv.wait(lk, [&] { return released > layer - ring_slots || stop; });
++          cv.wait(lk, [&] { return released > seq - ring_slots || stop; });
+           if (stop) return;
+           lk.unlock();
+           freed[s].wait_on(copy);
+@@ -1054,7 +1145,7 @@
+         copied[s].record(copy);
+         {
+           std::lock_guard<std::mutex> lk(mu);
+-          enqueued = layer + 1;
++          enqueued = seq + 1;
+         }
+         cv.notify_all();
+       }
+@@ -1088,11 +1179,12 @@
+ 
+   {
+     gpu::PaceWindow pace_window;
+-    for (int layer = 0; layer < num_layers; ++layer) {
+-      const int s = layer % ring_slots;
++    for (int seq = 0; seq < num_layers-first_layer; ++seq) {
++      const int layer=first_layer+seq;
++      const int s = seq % ring_slots;
+       {
+         std::unique_lock<std::mutex> lk(mu);
+-        cv.wait(lk, [&] { return enqueued > layer || err != nullptr; });
++        cv.wait(lk, [&] { return enqueued > seq || err != nullptr; });
+         if (err) std::rethrow_exception(err);
+       }
+       copied[s].wait_on(compute);
+@@ -1100,7 +1192,7 @@
+       freed[s].record(compute);
+       {
+         std::lock_guard<std::mutex> lk(mu);
+-        released = layer + 1;
++        released = seq + 1;
+       }
+       cv.notify_all();
+       gpu::pace(compute);
+@@ -1131,6 +1223,87 @@
+   out.reserve(t.grids.size());
+   for (const Grid& g : t.grids) out.emplace_back(g.h, g.w);
+   return out;
++}
++
++const os::MappedFile* elastic_mapping(const Encoder& e) noexcept {
++  // Comfy NVFP4 packed mmap is the actual deployed path: Encoder drops e.file once host.mapped_files owns it.
++  if(e.file&&e.file->shard_count()==1)return &e.file->mapped();
++  if(!e.file&&!e.host.store&&!e.host.region&&e.host.mapped_files.size()==1)return e.host.mapped_files.front().get();
++  return nullptr;
++}
++std::optional<ElasticLayerCache::Asset> elastic_asset(const Encoder& e) {
++#if defined(H3_THOR_SM110A_BUILD) && defined(__aarch64__) && defined(__linux__)
++  const auto* map=elastic_mapping(e);
++  if(!e.elastic_cache||!map||e.host.is_pinned()||e.host.precision!=WeightPrecision::nvfp4||e.cfg.layers!=50||e.cfg.hidden!=5120||e.nvfp4_mode!=Nvfp4Mode::native||e.allow_vram_cache)return {};
++  int dev=-1;if(cudaGetDevice(&dev)!=cudaSuccess||dev!=0)return {};
++  struct stat st{},mt{};const auto& path=e.checkpoint_path;const auto& mp=map->path();
++  if(::stat(path.c_str(),&st)!=0||!S_ISREG(st.st_mode)||st.st_size<=0||::stat(mp.c_str(),&mt)!=0||!S_ISREG(mt.st_mode)||mt.st_size<=0||std::uint64_t(mt.st_size)!=map->size())return {};
++  const os::MappedFile::FileIdentity src_id{std::uint64_t(st.st_dev),std::uint64_t(st.st_ino),std::uint64_t(st.st_size),std::uint64_t(st.st_mtim.tv_sec),std::uint64_t(st.st_mtim.tv_nsec)};
++  const os::MappedFile::FileIdentity map_id{std::uint64_t(mt.st_dev),std::uint64_t(mt.st_ino),std::uint64_t(mt.st_size),std::uint64_t(mt.st_mtim.tv_sec),std::uint64_t(mt.st_mtim.tv_nsec)};
++  if(!e.source_mapping_identity||*e.source_mapping_identity!=src_id||!map->mapped_identity()||*map->mapped_identity()!=map_id)return {};
++  const std::uint64_t layout=std::uint64_t(e.nvfp4_proj_path)|(std::uint64_t(e.nvfp4_down_path)<<8)|(std::uint64_t(e.host.nvfp4_hadamard)<<16)|(std::uint64_t(e.host.nvfp4_scales_packed)<<24)|(std::uint64_t(e.host.nvfp4_has_pre_scale)<<25);
++  return ElasticLayerCache::Asset{path,mp,{std::uint64_t(st.st_dev),std::uint64_t(st.st_ino),std::uint64_t(st.st_size),std::uint64_t(st.st_mtim.tv_sec),std::uint64_t(st.st_mtim.tv_nsec),std::uint64_t(e.host.precision),layout,std::uint64_t(dev)},{std::uint64_t(mt.st_dev),std::uint64_t(mt.st_ino),std::uint64_t(mt.st_size),std::uint64_t(mt.st_mtim.tv_sec),std::uint64_t(mt.st_mtim.tv_nsec)}};
++#else
++  (void)e;return {};
++#endif
++}
++std::optional<std::vector<ElasticLayerCache::Piece>> elastic_layout(const Encoder& e,int layer) {
++  const auto* mem=elastic_mapping(e);if(!mem||layer<0||layer>=e.cfg.layers)return {};
++  const auto& copies=e.host.pieces.copies.at(std::size_t(e.host.vision_piece_count+layer));
++  std::vector<ElasticLayerCache::Piece> v;v.reserve(copies.size());
++  for(const Copy& c:copies){if(c.file&&c.file!=mem)return {};auto off=mem->offset_of(c.host,c.bytes);if(!off||!c.bytes||c.offset>e.host.pieces.slot_bytes||c.bytes>e.host.pieces.slot_bytes-c.offset)return {};v.push_back({c.offset,c.bytes,*off});}
++  if(v.empty())return {};
++  return v;
++}
++bool elastic_growth_guard() noexcept {
++#if defined(H3_THOR_SM110A_BUILD) && defined(__aarch64__) && defined(__linux__)
++ try {
++  std::ifstream f("/proc/meminfo");std::string line;std::size_t total=~std::size_t(0),free=~std::size_t(0),pages=0,page_kib=0,ram=0;
++  while(std::getline(f,line)){std::istringstream a(line);std::string k;std::size_t v=0;if(!(a>>k>>v))continue;
++   if(k=="SwapTotal:")total=v;else if(k=="SwapFree:")free=v;else if(k=="HugePages_Total:")pages=v;else if(k=="Hugepagesize:")page_kib=v;else if(k=="MemAvailable:")ram=v;}
++  if(total!=0||free!=0||pages!=23040||page_kib!=2048||ram<3500*1024)return false;
++  unsigned seen=0;for(const auto& p:std::filesystem::directory_iterator("/sys/class/thermal")){
++   if(!p.path().filename().string().starts_with("thermal_zone"))continue;std::ifstream tf(p.path()/"type");std::string type;tf>>type;
++   unsigned bit=type=="cpu-thermal"?1u:type=="gpu-thermal"?2u:type=="tj-thermal"?4u:0u;if(!bit)continue;
++   std::ifstream vf(p.path()/"temp");int t=0;if(!(vf>>t)||t<=0||t>=75000)return false;seen|=bit;}
++  return seen==7;
++ }catch(...){return false;}
++#else
++ return false;
++#endif
++}
++
++// Executes cache prefix first, then unchanged native ring suffix. All cache accesses/evictions share this lock.
++template<class Run> void run_elastic_pageable(const Encoder& e,std::byte* ring,int slots,int layers,cudaStream_t stream,Run&& run){
++  auto cache=e.elastic_cache;const auto asset=elastic_asset(e);if(!cache||!asset||!elastic_growth_guard()){evict_elastic_layer_cache(cache,std::numeric_limits<std::size_t>::max(),stream);stream_layers_pageable(e,ring,slots,layers,stream,run);return;}
++  std::unique_lock lk(cache->mu);if(!cache->limit||!cache->allowed){cache->trim_locked(std::numeric_limits<std::size_t>::max());stream_layers_pageable(e,ring,slots,layers,stream,run);return;}if(cache->asset!=*asset){cache->trim_locked(std::numeric_limits<std::size_t>::max());cache->asset=*asset;}
++  int prefix=0;std::size_t cold=0;const std::size_t cap=resolve_vram_budget(e.vram_budget);
++  try {
++    {gpu::PaceWindow pace;
++    for(;prefix<layers;++prefix){
++      auto layout=elastic_layout(e,prefix);if(!layout)break;
++      if(std::size_t(prefix)<cache->layers.size()&&cache->layers[prefix].pieces!=*layout){gpu::sync_setup(stream);cache->trim_locked(std::numeric_limits<std::size_t>::max());break;}
++      if(std::size_t(prefix)>=cache->layers.size()){
++        std::size_t bytes=0;for(auto x:*layout)bytes=std::max(bytes,x[0]+x[1]);bytes=round_up(bytes,256);
++        const auto owned=cache->bytes_locked();const std::size_t free=vram::usable_bytes(-1,0,cap);
++        const auto host=os::host_capacity().memory; // live physical/commit; native per-process RAM cap remains separate
++        if(!elastic_growth_guard()||!bytes||owned>cache->limit||bytes>cache->limit-owned||free<bytes||free-bytes<(std::size_t(3)<<30)||host.effective_available_bytes()<(std::size_t(3500)<<20))break;
++        ElasticLayerCache::Layer layer;if(!layer.arena.try_resize(bytes))break;if(layer.arena.capacity()>cache->limit-owned)break;
++        try {
++          if(!e.uploader)e.uploader=std::make_unique<PinnedUploader>("text_elastic");std::vector<DevCopy> batch;batch.reserve(layout->size());
++          const auto* mem=elastic_mapping(e);if(!mem)throw std::runtime_error("elastic mapping unavailable");
++          for(auto x:*layout)batch.push_back({layer.arena.at(x[0]),{mem->data()+x[2],x[1],mem,x[2]}});
++          e.uploader->upload_batch(batch,stream);e.uploader->drain();gpu::sync_setup(stream);
++          if(elastic_asset(e)!=asset)throw std::runtime_error("elastic text asset identity changed");layer.pieces=std::move(*layout);cache->layers.push_back(std::move(layer));++cold;
++        }catch(...){if(e.uploader)e.uploader->drain();gpu::drain_teardown(stream);if(elastic_asset(e)!=asset)throw;break;}
++      }
++      run(prefix,cache->layers[prefix].arena.at(0));gpu::pace(stream);
++    }}
++    if(prefix<layers)stream_layers_pageable(e,ring,slots,layers,stream,run,prefix);
++    if(prefix>0)gpu::sync_setup(stream);
++    if(elastic_asset(e)!=asset){cache->trim_locked(std::numeric_limits<std::size_t>::max());throw std::runtime_error("elastic text asset changed during pass");}
++    if(prefix>0)log("text_elastic",std::format("layers={} cold={} bytes={}",prefix,cold,cache->bytes_locked()));
++  }catch(...){gpu::drain_teardown(stream);cache->trim_locked(std::numeric_limits<std::size_t>::max());throw;}
+ }
+ 
+ template <class OnLayerDone>
+@@ -1210,7 +1383,8 @@
+     }
+     pinned_ring.reset();
+   } else {
+-    stream_layers_pageable(e, at(Layout::ring), std::clamp(plan.ring_slots, 1, 2), num_layers, stream, exec_layer);
++    if(e.elastic_cache)run_elastic_pageable(e,at(Layout::ring),std::clamp(plan.ring_slots,1,2),num_layers,stream,exec_layer);
++    else stream_layers_pageable(e, at(Layout::ring), std::clamp(plan.ring_slots, 1, 2), num_layers, stream, exec_layer);
+   }
+ }
+ 
+@@ -1288,7 +1462,7 @@
+   int total_patches = 0;
+   for (const Span& sp : s.spans) total_patches += sp.grid.h * sp.grid.w;
+   const std::size_t cap_bytes = resolve_vram_budget(e.vram_budget);
+-  const std::size_t usable = query_text_usable_bytes(arena.capacity(), cap_bytes);
++  const std::size_t usable = query_text_usable_bytes(vram::sat_add(arena.capacity(),elastic_layer_cache_bytes(e.elastic_cache)), cap_bytes);
+   const bool use_cached_kv = (s.prefix_rows == 0 && cached_rows > 0);
+   const bool require_full_kv = use_cached_kv || (s.prefix_rows > 0 && need_kv);
+   const PassPlan plan = make_pass_plan(cfg, e.host.precision, e.host.pieces.slot_bytes, s.rows, int(s.vision.size()),
+@@ -1296,6 +1470,7 @@
+                                        require_full_kv);
+ 
+   const Layout l = lay_out(e, s, cached_rows, plan, apply_final_norm);
++  if(e.elastic_cache){const auto avail=query_text_usable_bytes(arena.capacity(),cap_bytes);const auto need=vram::sat_add(l.placed.peak,std::size_t(3)<<30);if(need>avail)evict_elastic_layer_cache(e.elastic_cache,need-avail,stream);}
+   if (arena.capacity() < l.placed.peak || (cap_bytes > 0 && arena.capacity() > l.placed.peak))
+     arena.resize(l.placed.peak);
+   const auto at = [&](int id) { return arena.at(l.placed.offsets[id]); };
+@@ -1383,7 +1558,7 @@
+ std::size_t clips_per_pass(const Encoder& e, int prefix_rows, int clip_rows, std::size_t clips, bool save_prefix) {
+   const Config& cfg = e.cfg;
+   const std::size_t budget = resolve_vram_budget(e.vram_budget);
+-  const std::size_t avail = query_text_usable_bytes(e.arena.capacity(), budget);
++  const std::size_t avail = query_text_usable_bytes(vram::sat_add(e.arena.capacity(),elastic_layer_cache_bytes(e.elastic_cache)), budget);
+   const PassPlan p =
+       make_pass_plan(cfg, e.host.precision, e.host.pieces.slot_bytes, prefix_rows + clip_rows, prefix_rows + clip_rows,
+                      0, prefix_rows, clips, save_prefix || clips > 1, avail, e.nvfp4_mode);
+@@ -2080,7 +2255,7 @@
+   for (const Grid& g : head.grids) total_patches += g.h * g.w;
+   for (const Grid& g : clip_tokens[0].grids) total_patches += g.h * g.w;
+   const int v_rows = int(prefix_vrows.size()) + int(clip_tokens[0].vision.size());
+-  const std::size_t usable = query_text_usable_bytes(e.arena.capacity(), resolve_vram_budget(e.vram_budget));
++  const std::size_t usable = query_text_usable_bytes(vram::sat_add(e.arena.capacity(),elastic_layer_cache_bytes(e.elastic_cache)), resolve_vram_budget(e.vram_budget));
+   const bool has_valid_cache = !sheets.empty() && cached && !cached->kv.empty() && cached->ids == head.ids &&
+                                cached->vision_keep == prefix_vkeep && cached->grids == head_grids &&
+                                cached->pixel_digest == head_digest;
+--- a/native/src/models/qwen3vl/qwen3vl.h
++++ b/native/src/models/qwen3vl/qwen3vl.h
+@@ -109,6 +109,7 @@
+ };
+ static_assert(std::is_trivially_copyable_v<Config>);
+ 
++struct ElasticLayerCache;
+ struct OpenOptions {
+   WeightPrecision precision = WeightPrecision::int8;
+   bool allow_pin = true;
+@@ -121,6 +122,7 @@
+   int target_hidden = 0;
+   std::size_t peer_host_need_bytes = 0;
+   bool allow_vram_cache = false;
++  std::shared_ptr<ElasticLayerCache> elastic_cache;
+ };
+ 
+ inline constexpr std::array<int, 2> resolve_saliency_layers(int layers,
+@@ -348,6 +350,11 @@
+ const Config& config(const Encoder& encoder) noexcept;
+ const seppia::text::Tokenizer& tokenizer(const Encoder& encoder) noexcept;
+ 
++std::shared_ptr<ElasticLayerCache> make_elastic_layer_cache(int device,std::size_t budget,bool oneshot);
++std::size_t elastic_layer_cache_bytes(const std::shared_ptr<ElasticLayerCache>& cache) noexcept;
++void allow_elastic_layer_cache(const std::shared_ptr<ElasticLayerCache>& cache,bool allowed,cudaStream_t stream) noexcept;
++void disable_elastic_layer_cache(const std::shared_ptr<ElasticLayerCache>& cache,cudaStream_t stream) noexcept;
++std::size_t evict_elastic_layer_cache(const std::shared_ptr<ElasticLayerCache>& cache,std::size_t bytes,cudaStream_t stream) noexcept;
+ void set_vram_budget(Encoder& encoder, std::size_t bytes);
+ void set_vram_cache(Encoder& encoder, bool enable);
+ void release_vram(Encoder& encoder) noexcept;
 --- a/native/src/nn/linear.cpp
 +++ b/native/src/nn/linear.cpp
 @@ -4,6 +4,7 @@
@@ -838,7 +1358,7 @@ index 8a26bf1..55b6066 100644
  
  #include <algorithm>
  #include <stdexcept>
-@@ -54,11 +55,12 @@ void exec(const Linear& lin, Ctx& c, const LinearCall& call, const LinearHooks&
+@@ -54,11 +55,12 @@
                       ? c.alloc_ws(lora::branch_scratch_bytes(lin.branch, n, lin.in_features(), linear::Input::plain,
                                                               fuse_gate, lin.out_features()))
                       : Workspace{};
@@ -852,7 +1372,7 @@ index 8a26bf1..55b6066 100644
                                call.y_out, {}, call.gate_out, y_tmp, fuse_gate, hooks.post,
                                hooks.post_ctx, hooks.post_begin, hooks.post_end, local, global_r0, n);
    }
-@@ -67,6 +69,20 @@ void exec(const Linear& lin, Ctx& c, const LinearCall& call, const LinearHooks&
+@@ -67,6 +69,20 @@
  }
  
  namespace detail {
@@ -873,7 +1393,7 @@ index 8a26bf1..55b6066 100644
  
  std::size_t coded_bytes_for(linear::Format format, linear::Path path, linear::Input input, int rows,
                              int cols, const linear::Weight& w) {
-@@ -88,7 +104,7 @@ bool is_fused_int4_qnorm(linear::Format format, linear::Path path, const linear:
+@@ -88,7 +104,7 @@
  }
  
  bool is_fused_nvfp4_qnorm(linear::Format format, linear::Path path, const linear::Weight& w) noexcept {
@@ -882,7 +1402,7 @@ index 8a26bf1..55b6066 100644
           (w.cols % 256) == 0 && w.cols <= 5376;
  }
  
-@@ -166,7 +182,7 @@ PreparedInput prep_linear_in(const Linear& lin, Ctx& c, NormMode norm_mode,
+@@ -166,7 +182,7 @@
  }
  
  void finish_linear_out(const Linear& lin, Ctx& c, OutMode out_mode, const linear::Coded& coded,
@@ -891,7 +1411,7 @@ index 8a26bf1..55b6066 100644
                         Tensor<__nv_bfloat16> y_out, Tensor<__nv_bfloat16> h_out,
                         const Gate* gate_out, Tensor<__nv_bfloat16> y_tmp, bool fuse_gate,
                         PostChunkFn post, void* post_ctx, int post_begin, int post_end, int local,
-@@ -185,10 +201,10 @@ void finish_linear_out(const Linear& lin, Ctx& c, OutMode out_mode, const linear
+@@ -185,10 +201,10 @@
    if (out_mode == OutMode::add_gate) {
      const Gate cg = gate_out->slice(local, n);
      if (fuse_gate) {
@@ -904,7 +1424,7 @@ index 8a26bf1..55b6066 100644
        run_branch(y_tmp, nullptr);
        add_gated(c, cg, y_tmp);
      }
-@@ -200,7 +216,7 @@ void finish_linear_out(const Linear& lin, Ctx& c, OutMode out_mode, const linear
+@@ -200,7 +216,7 @@
      return;
    }
    Tensor<__nv_bfloat16> dst = (out_mode == OutMode::write_y) ? y_out.slice(local, n) : y_tmp;
@@ -913,7 +1433,7 @@ index 8a26bf1..55b6066 100644
    run_branch(dst, nullptr);
    emit_post(post, post_ctx, post_begin, post_end, global_r0, n, dst, nullptr, plain, in_kind, c.stream);
    if (out_mode == OutMode::add_h) add_inplace(c, h_out.slice(global_r0, n), y_tmp);
-@@ -399,9 +415,10 @@ void Linear::forward_coded(Ctx& c, const CodedTensor& x, Tensor<__nv_bfloat16> y
+@@ -399,9 +415,10 @@
    auto br_ws = has_branch()
                     ? c.alloc_ws(lora::branch_scratch_bytes(branch, x.rows, x.cols, x.plain_kind, false, out_features()))
                     : Workspace{};
@@ -921,15 +1441,16 @@ index 8a26bf1..55b6066 100644
    if (c.is_measuring()) return;
    detail::finish_linear_out(*this, c, detail::OutMode::write_y, x.view(), x.plain, x.plain_kind,
 -                            br_ws, y, {}, nullptr, {}, false, nullptr, nullptr, 0, 0, 0, 0, x.rows);
+-}
+-
+-}
 +                            br_ws, thor_ws, y, {}, nullptr, {}, false, nullptr, nullptr, 0, 0, 0, 0, x.rows);
- }
- 
- }
-diff --git a/native/src/nn/linear.h b/native/src/nn/linear.h
-index e70919f..80b98f5 100644
++}
++
++}
 --- a/native/src/nn/linear.h
 +++ b/native/src/nn/linear.h
-@@ -93,6 +93,9 @@ struct PreparedInput {
+@@ -93,6 +93,9 @@
    Tensor<const __nv_bfloat16> plain{};
  };
  
@@ -939,7 +1460,7 @@ index e70919f..80b98f5 100644
  std::size_t coded_bytes_for(linear::Format format, linear::Path path, linear::Input input, int rows,
                              int cols, const linear::Weight& w);
  bool is_fused_int4_qnorm(linear::Format format, linear::Path path, const linear::Weight& w) noexcept;
-@@ -110,7 +113,7 @@ PreparedInput prep_linear_in(const Linear& lin, Ctx& c, NormMode norm_mode,
+@@ -110,7 +113,7 @@
                               int local, int global_r0, int n, bool fuse_qnorm,
                               Tensor<__nv_bfloat16> norm_tmp, Workspace ws, int tap_slot);
  void finish_linear_out(const Linear& lin, Ctx& c, OutMode out_mode, const linear::Coded& coded,
@@ -948,11 +1469,9 @@ index e70919f..80b98f5 100644
                         Tensor<__nv_bfloat16> y_out, Tensor<__nv_bfloat16> h_out,
                         const Gate* gate_out, Tensor<__nv_bfloat16> y_tmp, bool fuse_gate,
                         PostChunkFn post, void* post_ctx, int post_begin, int post_end, int local,
-diff --git a/native/src/nn/mlp.cpp b/native/src/nn/mlp.cpp
-index efaabe0..e1248ee 100644
 --- a/native/src/nn/mlp.cpp
 +++ b/native/src/nn/mlp.cpp
-@@ -191,6 +191,8 @@ void run_mlp(const Mlp& mlp, Ctx& c, detail::NormMode norm_mode, const RmsNorm<_
+@@ -191,6 +191,8 @@
              ? c.alloc_ws(lora::branch_scratch_bytes(fc2.branch, n, fc2.in_features(), fc2_in_kind, fuse_fc2_gate,
                                                      fc2.out_features()))
              : Workspace{};
@@ -961,7 +1480,7 @@ index efaabe0..e1248ee 100644
      if (c.is_measuring()) continue;
  
      const auto fc1_in = detail::prep_linear_in(fc1, c, norm_mode, rms, ada, x_in, h_mut, local,
-@@ -207,8 +209,12 @@ void run_mlp(const Mlp& mlp, Ctx& c, detail::NormMode norm_mode, const RmsNorm<_
+@@ -207,8 +209,12 @@
                             : 0;
        __nv_bfloat16* sq_act_out = sq_emit_act ? act_buf.data : nullptr;
        if (sq_int8) {
@@ -976,10 +1495,10 @@ index efaabe0..e1248ee 100644
        } else {
          fc2_in = (fc1.path == linear::Path::w4a8)
                       ? linear::w4a8::multiply_swiglu_quantize(fc1_in.coded, fc1.w, fc2.w, fc2_ws.data, sq_f32_ws.data,
-@@ -232,9 +238,9 @@ void run_mlp(const Mlp& mlp, Ctx& c, detail::NormMode norm_mode, const RmsNorm<_
+@@ -232,9 +238,9 @@
          linear::SwiGLUBranch br[linear::k_max_swiglu_branches]{};
          const int n_br = lora::branch_down(fc1.branch, fc1_in.plain.data, n, in_cols, fc1_br_ws.data, br,
-                                            linear::k_max_swiglu_branches, c.stream);
+                                            linear::k_max_swiglu_branches, c.stream, c.sigma_dev);
 -        linear::nvfp4::multiply_swiglu(fc1_in.coded, fc1.w, act_buf.data, c.stream, fc1.path, br, n_br);
 +        detail::projection(fc1,fc1_in.coded,act_buf.data,{},thor1_ws,c.stream,2,br,n_br);
        } else {
@@ -988,7 +1507,7 @@ index efaabe0..e1248ee 100644
        }
        if (c.tap.active()) c.tap.emit(hooks.tap_fc1_slot + 1, act_buf, chunk_r0, c.stream);
        fc2_in = linear::quantize(fc2.format, fc2.path, linear::Input::plain, act_buf.data, n,
-@@ -248,7 +254,7 @@ void run_mlp(const Mlp& mlp, Ctx& c, detail::NormMode norm_mode, const RmsNorm<_
+@@ -248,7 +254,7 @@
                                                                              : k_off_post_input;
          perf::state().record_fusion("swiglu_quant", false, sq_reason);
        }
@@ -996,8 +1515,8 @@ index efaabe0..e1248ee 100644
 +      detail::projection(fc1,fc1_in.coded,fc1_out.data,{},thor1_ws,c.stream,0);
        const bool branch_act = need_sw_strip && !chunk_post_fc1 && fc1.has_branch() &&
                                lora::try_branch_swiglu(fc1.branch, fc1_in.plain.data, n, in_cols, fc1_out.data,
-                                                       act_buf.data, fc1_br_ws.data, c.stream, fc1.out_features());
-@@ -275,7 +281,7 @@ void run_mlp(const Mlp& mlp, Ctx& c, detail::NormMode norm_mode, const RmsNorm<_
+                                                       act_buf.data, fc1_br_ws.data, c.stream, fc1.out_features(),
+@@ -276,7 +282,7 @@
                                  fc2.in_features(), fc2_ws.data, c.stream, &fc2.w);
      }
  

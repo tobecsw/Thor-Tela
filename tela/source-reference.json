@@ -1,12 +1,15 @@
 {
   "tela": {
     "repository": "https://github.com/sfumato-ai/tela",
-    "commit": "b714e2419016fe2b7475c354fcfda447cc5d67bd",
-    "tag": "v0.6.2",
-    "source_git_tree": "4c9545710dfdc65e20a0c3a6718dd7b066f7f8ed",
-    "source_archive_sha256": "7c6a35f237e87def88c36d787e29821698bfc01fc937881415bd46505428ac30",
-    "source_tree_manifest_sha256": "0fe1dbbb3ab1560d2379a899a318d44a9a662ac9443dd7f60095aa9f03bfd25c",
-    "patch_sha256": "1efbc0b4376c441c75cf7963a6e53a9ea3f258c9a44ea3a70ea29e52c0db99b3",
-    "license_sha256": "5240e720645145e6954402270874884196f157c66c2ade168b47352cd67a9db2"
+    "commit": "2fad9cdcaf5e39f2874c142f259dcad89a1a098e",
+    "tag": "v0.6.3",
+    "source_git_tree": "58437df128fedfe24396b8f775e2a8c84c10bc12",
+    "official_source_archive_sha256": "8920c92cae353d633324f54dc3b114b209bb0662a129c825de68cc34ea2df0fd",
+    "source_delta_base_archive_sha256": "7c6a35f237e87def88c36d787e29821698bfc01fc937881415bd46505428ac30",
+    "source_delta_sha256": "1de2533c3b0b5b25508b088812c963f6bb5628de3e3b72c96e4dd7ddf60b3edc",
+    "source_tree_manifest_sha256": "e858f8a7f25bed28d344a27f29905f173cfb6bf3de10cac3d5a68dc708a94542",
+    "patch_sha256": "2da6556d951f26424208a264a4e2479ca3790d264a1a610bca12d8c1ae99bcbf",
+    "license_sha256": "5240e720645145e6954402270874884196f157c66c2ade168b47352cd67a9db2",
+    "transport": "exact Git tree reconstructed from verified 0.6.2 + 0.6.3 official delta"
   }
 }
