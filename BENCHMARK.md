@@ -41,3 +41,19 @@ Peak 36.13 GiB, 49.687 °C, ordinary RAM min 4490 MiB, zero swap, valid PNGs, di
 - Validate full stream decode, output geometry/124 frames/24 fps/H.264 plus stereo AAC at 32 kHz, review the actual output quality, and prove full native drain. Native tail eviction is exercised by CPU fixtures; pressure-induced eviction has not yet been triggered by the video profiles above.
 
 The benchmark records actual observations on one tested automotive THOR-U. Maintain this single table for comparisons; only call the public target surpassed after repeatable passing same-spec fresh-prompt runs. No model files or test media are distributed.
+
+
+## Historical profiles / 历史专项实测
+
+| Version or profile | Geometry and steps | Wall s | Ordinary RAM min MiB | Peak °C |
+|---|---|---:|---:|---:|
+| v0.1.0 rebuild (historical) | 768×448, 56f, audio | 46.08 (prior 46.11, identical output SHA) | — | — |
+| 0.5.24 | 768×448, 56f, 8 steps, audio | 44.60 | 2688 | — |
+| 0.6.1 R3 | 768×448, 56f, 8 steps, audio | 44.27 | 2620 | 58.406 |
+| 0.6.2 R4 | 768×448, 56f, 8 steps, audio | 46.48 | 2507 | 60.5 |
+| 0.6.3 R6 | 768×448, 56f, 8 steps, audio | 46.01 | 4520 | 60.593 |
+| R6 host budget | 832×480, 124f, 8 steps, audio | 91.4 | 4318 | 74.593 |
+| R6 host budget | 480×832, 56f, 8 steps, audio | 47.69 | 4543 | 62.093 |
+| R6 host budget | 1024×1024, 1f PNG | 25.89 | 4780 | 51.687 |
+
+The R4/R6 same-56f decoded A/V comparison matched. Distinct image/video geometries are separate acceptance profiles, not interchangeable speed rankings. Historical measurements without a recorded quantity remain blank.

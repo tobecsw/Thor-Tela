@@ -8,13 +8,15 @@
 
 | 日期 / Date | 版本 / Version or source | 主要进展 / Highlights |
 |---|---|---|
-| 2026-12-31 | [Latest 0.6.3 source](ELASTIC-RESIDENCY.md) | 双50层弹性常驻，连续视频与生图 / Dual residency, sequential video and stills |
-| 2026-12-31 | [Native residency](https://github.com/tobecsw/Thor-Tela/commit/45e21283132d7a6cbcca335c1341ebd1b967e25d) | Serve常驻、全规格主机预算 / Managed Serve and all-size host budgeting |
+| 2026-12-31 | [Latest 0.6.3 source](ELASTIC-RESIDENCY.md) | 双50层弹性常驻，连续视频与生图 / Dual residency, sequential video and stills · [本次实测 / Measured performance](BENCHMARK.md) |
+| 2026-12-31 | [Native residency](https://github.com/tobecsw/Thor-Tela/commit/45e21283132d7a6cbcca335c1341ebd1b967e25d) | Serve常驻、全规格主机预算 / Managed Serve and all-size host budgeting · [历史专项实测 / Measured profiles](BENCHMARK.md#historical-profiles--历史专项实测) |
 | 2026-12-30 | [R5 launcher](https://github.com/tobecsw/Thor-Tela/releases/tag/adapter-v0.6.2-r5) | 视频主机预算与spill保留 / Host budgeting and spill reserve |
-| 2026-12-30 | [0.6.2 R4 + 0.6.1 R3](https://github.com/tobecsw/Thor-Tela/releases/tag/v0.6.2-r4) | SM110a重建及签名回退 / SM110a build and signed rollback |
+| 2026-12-30 | [0.6.2 R4 + 0.6.1 R3](https://github.com/tobecsw/Thor-Tela/releases/tag/v0.6.2-r4) | SM110a重建及签名回退 / SM110a build and signed rollback · [56f历史实测 / Historical 56f](BENCHMARK.md#historical-profiles--历史专项实测) |
 | 2026-12-18 | [0.5.24 / 0.5.25](https://github.com/tobecsw/Thor-Tela/releases/tag/v0.5.25) | 原生 ARM64 / SM110a releases |
-| 2026-12-13 | [v0.1.0](https://github.com/tobecsw/Thor-Tela/releases/tag/v0.1.0) | 12/12测试与一致性 / Output-equivalent native build |
+| 2026-12-13 | [v0.1.0](https://github.com/tobecsw/Thor-Tela/releases/tag/v0.1.0) | 12/12测试与一致性 / Output-equivalent native build · [46.08 s / 56f](BENCHMARK.md#historical-profiles--历史专项实测) |
 
+
+维护记录格式 / Update-record format: 日期 · 版本或提交链接 · 修改内容 · 实测性能（仅有实测时，链接唯一基线）。 / Date · version/commit · changes · measured performance when available (link the single benchmark).
 
 **极简维护 · 能力解锁 · 性能调优**
 **Minimal Maintenance · Capability Unlocking · Performance Tuning**
