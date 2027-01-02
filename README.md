@@ -3,7 +3,7 @@
 **[下载正式发行 / Download Tela 0.6.3 R6](https://github.com/tobecsw/Thor-Tela/releases/tag/v0.6.3-r6)** ? [ARM64 SM110a package](https://github.com/tobecsw/Thor-Tela/releases/download/v0.6.3-r6/Thor-Tela-v0.6.3-linux-aarch64-sm110a.tar.gz) ? [安装指南 / Setup](https://github.com/tobecsw/Thor-Foundation/blob/main/GETTING-STARTED.md) ? [源码构建 / Source build](https://github.com/tobecsw/Thor-Tela/blob/main/ELASTIC-RESIDENCY.md).
 
 
-**最新源码 / Latest source (2026-12-31): Tela 0.6.3 · SM110a · 弹性双常驻 / elastic dual residency.** 本机实测 768×448/124f/8步热成片 **54.247 s**，文本编码 **0.51 s**，连续1024²/2步生图 **13.548 s**。主DiT与文本各50层在45GiB池中复用。 [完整性能基线 / Benchmark](BENCHMARK.md) · [外置源码、复现与配置 / Elastic patch](ELASTIC-RESIDENCY.md).
+**2027-01-02 最新源码 / Latest source: Tela 0.6.4 R4 · SM110a.** Upstream-native improvements, dual 50-layer residency and restored large INT8 throughput. Official AWQ fresh-prompt warm **53.124 s**; repeated warm **52.385 s**. [Pinned source stack](https://github.com/tobecsw/Thor-Tela/tree/main/tela/stacks/v0.6.4-r4) · [Benchmark](https://github.com/tobecsw/Thor-Tela/blob/main/BENCHMARK.md#tela-064-r4).
 
 **Published installable releases:** [Tela 0.6.3 R6](https://github.com/tobecsw/Thor-Tela/releases/tag/v0.6.3-r6) ? [R4 rollback](https://github.com/tobecsw/Thor-Tela/releases/tag/v0.6.2-r4) ? [paired Studio source](https://github.com/tobecsw/Thor-Studio/tree/70a803d4658724a6fcd812c9565befde98189a31).
 
@@ -12,17 +12,18 @@
 
 **官方 AWQ 新里程碑 / Official NVFP4 AWQ verified (2026-12-31):** 原生55.270秒热成片（768×448/124f/8步/立体声），主DiT与文本各50层常驻。/ 55.270 s warm video, full dual 50-layer residency. [性能基线 / Benchmark](https://github.com/tobecsw/Thor-Tela/blob/main/BENCHMARK.md#official-nvfp4-awq--%E5%AE%98%E6%96%B9-awq-%E5%AE%9E%E6%9C%BA%E9%AA%8C%E6%94%B6) · [官方下载 / Model sources](https://github.com/tobecsw/Thor-Foundation/blob/main/GETTING-STARTED.md#%E6%8E%A8%E8%8D%90%E6%9D%83%E9%87%8D--recommended-model-assets).
 
-**官方 AWQ + cuDNN 9.29 最新实测 / Official AWQ + cuDNN 9.29 (2026-12-31):** 同规格新提示词热成片 **53.589 s**，主DiT与官方AWQ文本各50层常驻（768×448/124f/8步/立体声）。/ Verified warm generation with dual 50-layer residency. [实测与冷却口径 / Benchmark and cooling protocol](https://github.com/tobecsw/Thor-Tela/blob/main/BENCHMARK.md#official-awq-cudnn-929).
+**0.6.3 历史 AWQ + cuDNN 9.29 实测 / Historical 0.6.3 AWQ + cuDNN 9.29 (2026-12-31):** 同规格新提示词热成片 **53.589 s**，主DiT与官方AWQ文本各50层常驻（768×448/124f/8步/立体声）。/ Verified warm generation with dual 50-layer residency. [实测与冷却口径 / Benchmark and cooling protocol](https://github.com/tobecsw/Thor-Tela/blob/main/BENCHMARK.md#official-awq-cudnn-929).
 
 ## 版本演进 / Version evolution
 
 | 日期 / Date | 版本 / Version or source | 主要进展 / Highlights |
 |---|---|---|
+| 2027-01-02 | [Tela 0.6.4 R4](https://github.com/tobecsw/Thor-Tela/tree/main/tela/stacks/v0.6.4-r4) | Upstream rebase and external allocator/phase-budget correction; fresh 53.124 s, repeat 52.385 s · [Benchmark](https://github.com/tobecsw/Thor-Tela/blob/main/BENCHMARK.md#tela-064-r4) |
 | 2026-12-31 | [Official AWQ + cuDNN 9.29](https://github.com/tobecsw/Thor-Tela/blob/main/BENCHMARK.md#official-awq-cudnn-929) | 双常驻直连验收 / Dual-resident model qualification · **53.589 s warm** |
 | 2026-12-31 | [cuDNN 9.29 runtime qualification](https://github.com/tobecsw/Thor-Tela/blob/main/BENCHMARK.md#optional-cudnn-929-runtime--可选-cudnn-929-运行库) | 可逆运行库实机验收 / Reversible runtime qualification · 53.600 s warm |
 | 2026-12-31 | [Tela 0.6.3 R6 signed release](https://github.com/tobecsw/Thor-Tela/releases/tag/v0.6.3-r6) | 正式签名发行、预编译 SM110a、配套更新与回退 / Signed prebuilt engine and paired update/rollback |
 | 2026-12-31 | [官方AWQ验收 / Official AWQ](https://github.com/tobecsw/Thor-Tela/blob/main/BENCHMARK.md#official-nvfp4-awq--%E5%AE%98%E6%96%B9-awq-%E5%AE%9E%E6%9C%BA%E9%AA%8C%E6%94%B6) | 官方权重真实生成 / Official weight generation · 55.270 s warm |
-| 2026-12-31 | [Latest 0.6.3 source](ELASTIC-RESIDENCY.md) | 双50层弹性常驻，连续视频与生图 / Dual residency, sequential video and stills · [本次实测 / Measured performance](BENCHMARK.md) |
+| 2026-12-31 | [0.6.3 source](ELASTIC-RESIDENCY.md) | 双50层弹性常驻，连续视频与生图 / Dual residency, sequential video and stills · [本次实测 / Measured performance](BENCHMARK.md) |
 | 2026-12-31 | [Native residency](https://github.com/tobecsw/Thor-Tela/commit/45e21283132d7a6cbcca335c1341ebd1b967e25d) | Serve常驻、全规格主机预算 / Managed Serve and all-size host budgeting · [历史专项实测 / Measured profiles](BENCHMARK.md#historical-profiles--历史专项实测) |
 | 2026-12-30 | [R5 launcher](https://github.com/tobecsw/Thor-Tela/releases/tag/adapter-v0.6.2-r5) | 视频主机预算与spill保留 / Host budgeting and spill reserve |
 | 2026-12-30 | [0.6.2 R4 + 0.6.1 R3](https://github.com/tobecsw/Thor-Tela/releases/tag/v0.6.2-r4) | SM110a重建及签名回退 / SM110a build and signed rollback · [56f历史实测 / Historical 56f](BENCHMARK.md#historical-profiles--历史专项实测) |
@@ -60,7 +61,7 @@ Layer 2 — H3 inference adaptation. Reuses sfumato-ai/tela model algorithms, ad
 - `prepare_build_workspace.py`：从本仓库与 Foundation 生成隔离构建工作区。
 - `tools/tela-tools/`、`refresh_tela.py`：独立构建、源码重放和上游刷新。
 
-构建示例：`python prepare_build_workspace.py --foundation ../Thor-Foundation --output /tmp/thor-tela-build-package`。
+构建示例：`python prepare_build_workspace.py --foundation ../Thor-Foundation --output /tmp/thor-tela-build-package --stack v0.6.4-r4`。
 完整构建另传 `--repo <official-git-checkout> --stage <scratch>/native-verify-tela`，再使用生成的 `build_components.py`，显式指定 `--stage-root --runtime --deps --gpu-lock --pipeline-lock --health-url`（专用板可用 `--standalone`）。
 
 独立启动需配置 THOR_TELA_MODELS、THOR_TELA_SPILL、THOR_CUDA_ROOT、THOR_TELA_BINARY、THOR_OUTPUT_ROOT、THOR_STAGING_ROOT、THOR_FFPROBE、THOR_GPU_LOCK、THOR_PIPELINE_LOCK，并将 Foundation 的 foundation 目录加入 PYTHONPATH。
@@ -76,7 +77,7 @@ SM110a adaptation and performance tuning for the [official Tela engine](https://
 - `prepare_build_workspace.py`: isolated build workspace from this repository and Foundation.
 - `tools/tela-tools/` and `refresh_tela.py`: independent build, source replay and upstream refresh.
 
-Build example: `python prepare_build_workspace.py --foundation ../Thor-Foundation --output /tmp/thor-tela-build-package`.
+Build example: `python prepare_build_workspace.py --foundation ../Thor-Foundation --output /tmp/thor-tela-build-package --stack v0.6.4-r4`.
 For a fresh build, add `--repo <official-git-checkout> --stage <scratch>/native-verify-tela`, then run the generated `build_components.py` with the positional stage path and explicit `--stage-root --runtime --deps --gpu-lock --pipeline-lock --health-url` (or `--standalone` on a dedicated board).
 
 The launcher expects THOR_TELA_MODELS, THOR_TELA_SPILL, THOR_CUDA_ROOT, THOR_TELA_BINARY, THOR_OUTPUT_ROOT, THOR_STAGING_ROOT, THOR_FFPROBE, THOR_GPU_LOCK and THOR_PIPELINE_LOCK. Include Foundation's foundation directory on PYTHONPATH.

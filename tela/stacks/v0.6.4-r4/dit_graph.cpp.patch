@@ -1,0 +1,27 @@
+--- a/native/src/models/h3/dit_graph.cpp
++++ b/native/src/models/h3/dit_graph.cpp
+@@ -15,6 +15,10 @@
+ #include <bit>
+ #include <format>
+ #include <memory>
++
++#if defined(H3_THOR_SM110A_BUILD) && defined(__aarch64__) && defined(__linux__)
++namespace tela::linear::int8 { void thor_refresh_cached_h3_graph(cudaStream_t stream); }
++#endif
+ 
+ namespace tela::model {
+ 
+@@ -318,6 +322,13 @@
+     }
+   }
+ 
++#if defined(H3_THOR_SM110A_BUILD) && defined(__aarch64__) && defined(__linux__)
++  // A new render may reuse a captured graph without entering the host GEMM path.
++  // Refresh outside capture only if this graph has the qualified large H3 INT8 QKV.
++  if (cached && layout.rows >= 6144 && model.profile.precision.weights == linear::Format::int8 &&
++      model.weights.blocks[0].qkv.rows == 21504 && model.weights.blocks[0].qkv.cols == 5376)
++    linear::int8::thor_refresh_cached_h3_graph(stream);
++#endif
+   stage_step_tables(b, step, stream);
+   perf::FusionList saved_fusions;
+   if (!cached) {

@@ -1,0 +1,20 @@
+{
+  "int8.cu": {
+    "base_sha": "d3c55ca2d878d62e0e09f88d0cd0d53472a476a672aad0b533372fbd67bd9e2b",
+    "final_sha": "751f553ff35a5ecf2a3beb558207a9ab637f95ad9ba1ced74044c623a19327e5",
+    "patch_sha": "faff16927e23bda5e84c18a3772c5a9d2ec93adb578b01937eec097cab87f3cf",
+    "bytes": 5861
+  },
+  "pipeline.cpp": {
+    "base_sha": "8fde1cc5d184b9a564a47ec8ae07d4c18414193960371aa1cb94d5c0a7c5e319",
+    "final_sha": "c0c9764127093328e1bbd29d4ce71c4dfbd2c1a98aef2d8c61f47617d55ec005",
+    "patch_sha": "7762720223634430f92ec46b3303c5862e29713752881758623c50ec3b71c3cf",
+    "bytes": 4501
+  },
+  "dit_graph.cpp": {
+    "base_sha": "80602e3668ee65bf2dbd6a7d08166ff754fdb349cdb821942ce70755866e81fe",
+    "final_sha": "c3dc26d4041cd61c06eade6435fe3e2bba9b75a15bb28967d0df2af4a58da3b8",
+    "patch_sha": "68236d27dc0f383e67293d3e746ec0e2c997ac8f057e210f69f54ba43798f029",
+    "bytes": 1000
+  }
+}

@@ -1,0 +1,48 @@
+{
+  "upstream_commit": "662091f9ee667718bb85e351c77022641d33adb6",
+  "upstream_tree": "4b5402685603242d62df3016b0fa96a2ea86ea64",
+  "official_files": 1636,
+  "base_manifest_sha256": "acf54218a5c99e9e85e7df5c052c25d7f5ad407f66c92935cbf9f4301768bbc7",
+  "ordered_patches": [
+    {
+      "file": "thor-064.patch",
+      "sha256": "2e7a280c32f813f1e9d4a5b29389b13e543c6d6ea9f082b5799c611455d8b267"
+    },
+    {
+      "file": "int8.cu.patch",
+      "sha256": "faff16927e23bda5e84c18a3772c5a9d2ec93adb578b01937eec097cab87f3cf"
+    },
+    {
+      "file": "pipeline.cpp.patch",
+      "sha256": "7762720223634430f92ec46b3303c5862e29713752881758623c50ec3b71c3cf"
+    },
+    {
+      "file": "dit_graph.cpp.patch",
+      "sha256": "68236d27dc0f383e67293d3e746ec0e2c997ac8f057e210f69f54ba43798f029"
+    }
+  ],
+  "combined_patch_sha256": "4f469c446eb9ec22f9480b245d00cf58d3f5f65f83658b4cb381965c0925f8b8",
+  "combined_equals_stack": true,
+  "verified_final_files": 1636,
+  "changed_files": 24,
+  "source_tree_manifest_sha256": "4e6c2e957be1367cdc0aaaa35b5fcf6220680622689ad97507b812bdad44d32f",
+  "adapter_from_tela_commit": "e8df0207b078b643203f39948e1c265466863f25",
+  "foundation_commit": "4dcf0e561fb2c1eb7cfa515e4fdb995db9106a75",
+  "adapter_files_sha256": {
+    "kernels/attn/cudnn_sdpa.cpp": "5b3d0802304068e83b8f37c1d456d32c5abc728d83688c3b3666149d57517db8",
+    "kernels/attn/cudnn_sdpa.cu": "e31d7f094d50078289d268f0a15411d5282634d74c31143b2c10d4eaee7714cf",
+    "kernels/attn/cudnn_sdpa.h": "64693c44d9453f890fdf3865c71a95cad5d27dc18595c681fdcf4b321ba35251",
+    "kernels/attn/thor_cudnn_plan.hpp": "053de55e6c3d23c9ac2bcb9b17a42e7e2ba34da251015732e6cbadc666be427d",
+    "kernels/linear/tela_thor_algo.hpp": "9a14bd242797c0d51aa3923c4b729d6377246a2795269dbd904af2f4206eeba2",
+    "kernels/linear/thor_dit_api.cu": "bdf40733fe24ac2a1381316530dfabd49bcb9f1b2e84a9505cc2cf01b23dfca9",
+    "kernels/linear/thor_dit_api.h": "eadbc30e1f1759a221fab8d05a3e03763c843bb3a9583469b14f4b33dec3c06a",
+    "kernels/linear/thor_dit_epilogue.cuh": "386f6154b85ab11dbe89bc318265190614cf181f5c8fd61575554bc827542cc9",
+    "kernels/linear/thor_dit_epilogue_a8.cuh": "3847058e47fe32425caafec26bd3c04e25752febfb1b18b9b4bd21267e1d6b5b",
+    "kernels/linear/thor_dit_official.cuh": "c77558c9094c4402658aad241ad42ce7a7f96b6660f719428219d7c3ec1c5791",
+    "kernels/linear/thor_nvfp4.cu": "d4f5203f81e4ebcc835d7cf3045495ec39df4fc6e4f6622d563c1bafbf621e04",
+    "tela-thor.cmake": "139f69c566d05140a31325562716f8542f0b5993b83931718ed6ec30460b0a1f",
+    "kernels/linear/thor_foundation_algo.hpp": "9812f7714310141a76153cd37f58f359663b6c47edd38ce1795ffed258e78a95"
+  },
+  "configure_template_sha256": "bdd1f6fe51494b40e0a06244e6d83890ea3a746b46f619cd44d627812eaa1251",
+  "status": "source replay verified against qualified R4 source; upstream full rebuild uses public toolchain and original adapter, not private build cache"
+}

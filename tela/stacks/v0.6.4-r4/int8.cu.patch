@@ -1,0 +1,123 @@
+--- a/native/src/kernels/linear/int8.cu
++++ b/native/src/kernels/linear/int8.cu
+@@ -1,4 +1,7 @@
+ #include "core/check.h"
++#include "core/capacity.h"
++#include <cstdlib>
++#include <cstring>
+ #include "core/math.h"
+ #include "kernels/common/convert.cuh"
+ #include "kernels/common/l2.cuh"
+@@ -2155,6 +2158,71 @@
+   bool init_failed = false;
+   std::map<std::tuple<int,int,int,uint32_t,uint32_t>, LtInt8Plan> plans;
+ 
++#if defined(H3_THOR_SM110A_BUILD) && defined(__aarch64__) && defined(__linux__)
++  // Thor dedicated-pool 0.6.4 qualification: a once-per-H3-render 2 MiB cudaMalloc/free
++  // restored actual large INT8 cuBLASLt throughput. Physical cause is not
++  // assumed; normal descriptors, precision, algorithm, scratch and outputs
++  // are unchanged. Opt-in only, after plan creation and before graph capture.
++  std::uint64_t thor_render_epoch = 0, thor_allocator_refresh_epoch = 0;
++  void begin_thor_h3_render() noexcept {
++    if (++thor_render_epoch == 0) { thor_render_epoch = 1; thor_allocator_refresh_epoch = 0; }
++  }
++  void maybe_thor_allocator_refresh(int m, int n, int k, bool is_capturing, cudaStream_t stream, bool cached_graph = false) {
++    if (!thor_render_epoch || thor_allocator_refresh_epoch == thor_render_epoch || is_capturing || !stream || n != 21504 || k != 5376 || m != 6144)
++      return;
++    const char* opt = std::getenv("TELA_THOR_INT8_ALLOC_REFRESH");
++    const char* pool = std::getenv("TELA_THOR_RESERVED_POOL");
++    if (!opt || std::strcmp(opt, "1") != 0 || !pool || std::strcmp(pool, "1") != 0) return;
++    cudaStreamCaptureStatus cap = cudaStreamCaptureStatusNone;
++    CUDA_CHECK(cudaStreamIsCapturing(stream, &cap));
++    if (cap != cudaStreamCaptureStatusNone) return;
++    int dev = -1;
++    CUDA_CHECK(cudaGetDevice(&dev));
++    if (dev != 0) return;
++    cudaDeviceProp props{};
++    CUDA_CHECK(cudaGetDeviceProperties(&props, dev));
++    if (!props.integrated || props.major != 11 || props.minor != 0) return;
++    const auto limit = cuda::memory_ledger().inspect({admission::ResourceKind::device, dev});
++    if (!limit || !limit->is_resolved || limit->is_unified_memory) return;
++    thor_allocator_refresh_epoch = thor_render_epoch;
++    constexpr std::size_t bytes = std::size_t(2) << 20;
++    constexpr std::size_t margin = std::size_t(512) << 20;
++    std::size_t free = 0, total = 0;
++    CUDA_CHECK(cudaMemGetInfo(&free, &total));
++    if (total != (std::size_t(45) << 30) || free < bytes + margin) {
++      std::fprintf(stderr, "[thor-int8-alloc-refresh] state=skip reason=qualified_pool_or_margin bytes=%zu free=%zu total=%zu\n", bytes, free, total);
++      return;
++    }
++    admission::Ledger::Grant grant;
++    try {
++      grant = cuda::reserve_device_vram(dev, bytes);
++    } catch (const admission::Exhausted&) {
++      std::fputs("[thor-int8-alloc-refresh] state=skip reason=native_ledger\n", stderr);
++      return;
++    }
++    void* pulse = nullptr;
++    cudaError_t alloc_rc = cudaSuccess;
++    try {
++      grant.back([&] {
++        alloc_rc = cudaMalloc(&pulse, bytes);
++        CUDA_CHECK(alloc_rc);
++      });
++    } catch (...) {
++      if (alloc_rc == cudaErrorMemoryAllocation && !pulse) {
++        (void)cudaGetLastError();
++        std::fputs("[thor-int8-alloc-refresh] state=skip reason=allocation_oom\n", stderr);
++        return;
++      }
++      throw;
++    }
++    // Free failure is a real CUDA/ledger fault, not a successful workaround;
++    // native error propagation and accounting remain authoritative.
++    grant.release([&] { CUDA_CHECK(cudaFree(pulse)); });
++    std::fprintf(stderr, "[thor-int8-alloc-refresh] state=applied bytes=%zu m=%d n=%d k=%d free_before=%zu release_rc=0 render_epoch=%llu source=%s\n", bytes, m, n, k, free, static_cast<unsigned long long>(thor_render_epoch), cached_graph ? "cached_graph" : "eager_plan");
++  }
++#endif
++
++
+   bool ensure_ready(bool is_capturing) {
+     if (lt && scratch) return true;
+     if (init_failed || is_capturing) return false;
+@@ -2222,6 +2290,9 @@
+     const std::int8_t* x_ptr = static_cast<const std::int8_t*>(x.codes) + std::size_t(r0) * k;
+     const LtInt8Plan* p=st.get_plan(len,n,k,is_capturing,w.codes,x_ptr,stream);
+     if(!p)return false;
++#if defined(H3_THOR_SM110A_BUILD) && defined(__aarch64__) && defined(__linux__)
++    st.maybe_thor_allocator_refresh(len, n, k, is_capturing, stream);
++#endif
+     if (cublasLtMatmul(st.lt, p->op, &alpha, w.codes, p->la, x_ptr, p->lb, &beta, st.scratch, p->lc, st.scratch, p->lc,
+                        &p->algo, nullptr, 0, stream) != CUBLAS_STATUS_SUCCESS)
+       return false;
+@@ -2233,6 +2304,30 @@
+ }
+ 
+ namespace int8 {
++
++#if defined(H3_THOR_SM110A_BUILD) && defined(__aarch64__) && defined(__linux__)
++void thor_begin_h3_render() {
++  const char* e = std::getenv("TELA_THOR_INT8_ALLOC_REFRESH");
++  if (!e || std::strcmp(e, "1") != 0) return;
++  auto& st = lt_i8_state();
++  std::lock_guard<std::mutex> lock(st.mu);
++  st.begin_thor_h3_render();
++}
++
++void thor_refresh_cached_h3_graph(cudaStream_t stream) {
++  const char* e = std::getenv("TELA_THOR_INT8_ALLOC_REFRESH");
++  if (!e || std::strcmp(e, "1") != 0) return;
++  auto& st = lt_i8_state();
++  std::lock_guard<std::mutex> lock(st.mu);
++  if (!st.thor_render_epoch || st.thor_allocator_refresh_epoch == st.thor_render_epoch || !st.lt || !st.scratch)
++    return;
++  const bool has_qualified_plan = std::any_of(st.plans.begin(), st.plans.end(), [](const auto& item) {
++    const auto& key = item.first;
++    return item.second.ok && std::get<0>(key) == 6144 && std::get<1>(key) == 21504 && std::get<2>(key) == 5376;
++  });
++  if (has_qualified_plan) st.maybe_thor_allocator_refresh(6144, 21504, 5376, false, stream, true);
++}
++#endif
+ 
+ std::size_t coded_bytes(Input, int rows, int cols) {
+   return round_up(std::size_t(rows) * cols, 256) + round_up(std::size_t(rows) * sizeof(float), 256);

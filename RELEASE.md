@@ -1,5 +1,9 @@
 # Thor-Tela v0.1.0
 
+## 2027-01-02 - Tela 0.6.4 R4 source stack
+
+[Reproducible external source](tela/stacks/v0.6.4-r4) · [Measured baseline](https://github.com/tobecsw/Thor-Tela/blob/main/BENCHMARK.md#tela-064-r4). Upstream-native H3 improvements, restored INT8 execution, exact A/V validation, dual residency and native still acceptance. Latest locally qualified source; the earlier signed 0.6.3 R6 prebuilt remains the public install/rollback option.
+
 ## 2026-12-31 ? Signed 0.6.3 R6
 
 [Release](https://github.com/tobecsw/Thor-Tela/releases/tag/v0.6.3-r6) ? [Download](https://github.com/tobecsw/Thor-Tela/releases/download/v0.6.3-r6/Thor-Tela-v0.6.3-linux-aarch64-sm110a.tar.gz) ? [Setup](https://github.com/tobecsw/Thor-Foundation/blob/main/GETTING-STARTED.md) ? [Performance](https://github.com/tobecsw/Thor-Tela/blob/main/BENCHMARK.md). SHA256: `c404e19c54a514fa9bf15f107b1a78434c494006db3f442889fe21fceb070181`. The verified R4 pair remains the rollback path.

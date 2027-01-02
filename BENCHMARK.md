@@ -129,3 +129,20 @@ The benchmark records actual observations on one tested automotive THOR-U. Maint
 | R6 host budget | 1024×1024, 1f PNG | 25.89 | 4780 | 51.687 |
 
 The R4/R6 same-56f decoded A/V comparison matched. Distinct image/video geometries are separate acceptance profiles, not interchangeable speed rankings. Historical measurements without a recorded quantity remain blank.
+
+<a id="tela-064-r4"></a>
+
+## 2027-01-02 · Tela 0.6.4 R4
+
+Official NVFP4 AWQ, 768x448 / 124 frames / 24 fps / 8-step Euler, CFG1, Turbo LoRA 1.0, no references, one pass, no upscaler, stereo AAC 32 kHz; same 45 GiB physical / 40 GiB logical pool and cuDNN 9.29. The corrected external stack preserves the newer upstream capabilities while restoring H3 INT8 throughput.
+
+| Qualified run | TE / DiT / VAE (s) | Native core (s) | End-to-end (s) |
+|---|---:|---:|---:|
+| 0.6.3 R6 cold, same fixture | - | - | 136.965 |
+| 0.6.3 R6 warm, fresh prompt | - / 41.94 / - | 52.81 | 52.965 |
+| 0.6.4 R4 cold | 71.12 / 42.09 / 10.11 | 123.56 | 136.925 |
+| 0.6.4 R4 warm, fresh prompt | 0.59 / 41.96 / 10.05 | 52.80 | **53.124** |
+| 0.6.4 R4 warm, repeated prompt | 0.00 / 41.89 / 10.04 | 52.03 | **52.385** |
+
+Cold/warm decoded video and audio acceptance matched historical/repeated outputs; 50/50 resident DiT, dual-resident text, zero warm model payload bytes and no heap parks. Whole-scope peak TJ 76.843 C, minimum ordinary RAM 3671 MiB, peak GPU pool 35.70 GiB for video. The same native process produced a verified 1024x1024 two-step PNG (core 14.36 s, pool peak 36.13 GiB). Local production/media qualification passed. Fresh-prompt R4 wall is 0.159 s above the matched R6 baseline (0.30%), with native core essentially unchanged. The repeated-prompt row is not a fresh-prompt result and does not count against the public 52.16 s target. [Pinned source stack](tela/stacks/v0.6.4-r4).
+

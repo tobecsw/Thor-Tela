@@ -1,0 +1,72 @@
+--- a/native/src/models/h3/pipeline.cpp
++++ b/native/src/models/h3/pipeline.cpp
+@@ -51,6 +51,10 @@
+ #include <string_view>
+ #include <utility>
+ #include <vector>
++
++#if defined(H3_THOR_SM110A_BUILD) && defined(__aarch64__) && defined(__linux__)
++namespace tela::linear::int8 { void thor_begin_h3_render(); }
++#endif
+ 
+ namespace tela {
+ namespace {
+@@ -749,6 +753,10 @@
+     bool elastic_completed=false;
+     ScopeGuard elastic_abort{[&]{if(!elastic_completed||(cancel_flag_&&cancel_flag_->load(std::memory_order_acquire))){if(auto c=model_.elastic_text_cache.lock())text_encoder::allow_elastic_layer_cache(c,false,stream);}}};
+     if (cancel_flag_ && cancel_flag_->load(std::memory_order_acquire)) throw std::runtime_error("render cancelled");
++#if defined(H3_THOR_SM110A_BUILD) && defined(__aarch64__) && defined(__linux__)
++    // H3 job boundary: one refresh across all windows and sampler steps.
++    linear::int8::thor_begin_h3_render();
++#endif
+ 
+     RenderState s;
+     s.eff = in, s.relay.cancel = cancel_flag_, s.eff_pack = options_.pack, s.eff_attn = effective_attention(options_);
+@@ -1145,9 +1153,23 @@
+     cuda::refresh_host_memory();
+     const os::HostCapacity hcap = os::host_capacity();
+     const os::HostBudget hb = cuda::probe_host_budget(options_.device);
++    // The managed Thor reserved hugetlb device has already been resolved by the
++    // native admission ledger. Its device ownership is not ordinary host RAM.
++    const auto device_limit = cuda::memory_ledger().inspect({admission::ResourceKind::device, options_.device});
++    const bool dedicated_pool = model_.profile.facts.is_integrated && device_limit &&
++                                device_limit->is_resolved && !device_limit->is_unified_memory;
++    const bool optional_pageable_pin = dedicated_pool && phase == gpu::Phase::encode && need_vram == 0 &&
++                                       need_pin > 0 && !hb.allow_pin && codecs_ &&
++                                       codecs_->is_comfy_nvfp4_text() &&
++                                       codecs_->text_precision() == text_encoder::WeightPrecision::nvfp4 &&
++                                       !model_.elastic_text_cache.expired();
++    // Only this already-proven AWQ mmap path may omit the advisory staging-pin
++    // estimate, when native host policy disallows pinning. Uploader still acquires
++    // real native grants or uses its existing bounded pageable fallback.
++    const std::size_t planned_pin = optional_pageable_pin ? 0 : need_pin;
+     const gpu::Snapshot snap = gpu::make_phase_snapshot({
+         .device = options_.device,
+-        .is_integrated = model_.profile.facts.is_integrated,
++        .is_integrated = model_.profile.facts.is_integrated && !dedicated_pool,
+         .all_owned_vram = mapped,
+         .floor_vram = floor_v,
+         .usable_vram = free_v,
+@@ -1179,8 +1201,12 @@
+       incoming.push_back({phase, 2, {gpu::ResourceKind::commit, 0}, need_host, 0});
+       if (hcap.cgroup_available_bytes) incoming.push_back({phase, 3, {gpu::ResourceKind::cgroup, 0}, need_host, 0});
+     }
+-    if (need_pin > 0) incoming.push_back({phase, 4, {gpu::ResourceKind::pin, 0}, need_pin, 0});
++    if (planned_pin > 0) incoming.push_back({phase, 4, {gpu::ResourceKind::pin, 0}, planned_pin, 0});
+     const gpu::EvictionPlan ep = gpu::pick_evictions(snap, stages, incoming, options_.device);
++    if (dedicated_pool && phase == gpu::Phase::encode)
++      log("thor-phase-budget", std::format("mapped={} host_need={} native_allow_pin={} pin_free={} advisory_pin={} planned_pin={} fit={} evictions={}",
++          mapped, need_host, hb.allow_pin, hb.pin_free_bytes, need_pin, planned_pin,
++          static_cast<bool>(ep.fit), ep.stage_ids.size()));
+     const auto picked = [&](std::uint32_t id) { return std::ranges::find(ep.stage_ids, id) != ep.stage_ids.end(); };
+     if (picked(3u)) {
+       if (options_.is_oneshot && phase == gpu::Phase::decode) {
+@@ -1197,7 +1223,7 @@
+     } else if (!ep.stage_ids.empty()) {
+       if (picked(0u)) { if (stream) gpu::sync_setup(stream); model_.liteca_cache.reset(), model_.arena.release(); }
+       if (picked(1u) || picked(2u)) {
+-        if (need_host > 0 || need_pin > 0) evict_dit_for_reload(stream, reason);
++        if (need_host > 0 || planned_pin > 0) evict_dit_for_reload(stream, reason);
+         else if (need_vram > 0) models::h3::ensure_vram(model_, options_.device, options_.vram_budget_bytes, stream, need_vram, std::size_t(256) << 20, reason);
+       }
+     }
